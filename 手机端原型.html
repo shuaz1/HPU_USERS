@@ -3570,11 +3570,11 @@ html[data-theme="ink"]{
   }
 
   async function syncLab(){
-    if(!IN_SHELL || !window.hpu || !window.hpu.labCourses){
-      toast('实验课同步要用安卓 App：网页预览打不开学校认证页');
+    if(!window.hpu || typeof window.hpu.labCourses !== 'function'){
+      toast('网页预览里打不开学校页面（没有登录态和原生桥）：请用 hpu-shell 启动壳，或手机 App 里点同步');
       return;
     }
-    toast('正在打开实验课页面，登录并进到列表后点右上「抓取」…');
+    toast('正在打开实验课页面，登录后脚本自己翻页抓取，稍等…');
     try{
       const r = await window.hpu.labCourses();
       if(!r || r.ok === false){ toast((r && r.reason) || '没有读到实验课'); return; }

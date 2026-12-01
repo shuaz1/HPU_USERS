@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('hpu', {
   elec: (opts) => ipcRenderer.invoke('hpu:elec', opts || {}),
   // 抓成绩：同一套 CAS 登录 → 综合教务「学生申请成绩覆盖」表格
   grades: () => ipcRenderer.invoke('hpu:grades'),
+  // 抓实验课：教学平台实验课列表，脚本自动翻页，回传行数据
+  labCourses: () => ipcRenderer.invoke('hpu:lab'),
   // 应用内打开任意页面（共用同一个登录会话）
   openInApp: (url, title) => ipcRenderer.invoke('hpu:open', { url, title }),
   // 保存当前应用内窗口的页面结构（空闲教室分析用，落 debug/free-snap.*）

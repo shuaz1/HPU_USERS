@@ -911,6 +911,135 @@ ipcMain.handle('hpu:sj-timetable', () => new Promise((resolve) => {
   setTimeout(() => finish({ ok: false, reason: '教学平台登录超时，请重试' }), 6 * 60 * 1000);
 }));
 
+/* ---------------- 教学平台实验课列表（sj.hpu.edu.cn/TEACH/#/.../result/result） ----------------
+   用户要的「实验课」在这张表里（课程 / 项目 / 上课时间 / 上课地点 / 指导教师 / 类型 / 座位号）。
+   登录态和上面的 sj 总课表共用 PARTITION；进到列表页后注入与安卓同一份 lab-scraper.js，
+   脚本自己翻页，抓完把 JSON 交给这里的 HpuPage 桩。 */
+const LAB_URL = 'http://sj.hpu.edu.cn/TEACH/#/6001/modules/teach/stu/result/result';
+const LAB_SCRAPER = (() => {
+  try {
+    return fs.readFileSync(path.join(__dirname, '..', 'android', 'bridge', 'lab-scraper.js'), 'utf8');
+  } catch (e) { return ''; }
+})();
+
+ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
+  if (!LAB_SCRAPER) { resolve({ ok: false, reason: '缺少 lab-scraper.js，仓库不完整' }); return; }
+
+  const win = new BrowserWindow({
+    width: 1180, height: 900, minWidth: 560, minHeight: 600,
+    parent: mainWin || undefined,
+    title: '实验课 · 请先登录教学平台',
+    autoHideMenuBar: true, backgroundColor: '#ffffff',
+    webPreferences: { partition: PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  harden(win.webContents);
+
+  // 门户里点“实验教学”可能新开窗口，拦下来在本窗口打开
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/sj\.hpu\.edu\.cn|uia\.hpu\.edu\.cn/i.test(url)) {
+      setTimeout(() => { if (!win.isDestroyed()) win.loadURL(url); }, 80);
+    }
+    return { action: 'deny' };
+  });
+
+  let settled = false;
+  let timer = null;
+  let clickedExp = false;
+  let wentLab = false;
+  let running = false;
+  let startedAt = 0;
+
+  const finish = (p) => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearInterval(timer);
+    if (!win.isDestroyed()) win.close();
+    resolve(p);
+  };
+
+  const startScraper = async () => {
+    running = true;
+    startedAt = Date.now();
+    try {
+      // 页面里本来没有 HpuPage（那是安卓桥），这里补一个桩接住脚本的结果
+      await win.webContents.executeJavaScript(
+        'window.HpuPage={pageDone:function(j){window.__labResult=j;}};window.__labResult="";window.__hpuLabRunning=false;', true);
+      await win.webContents.executeJavaScript(LAB_SCRAPER, true);
+      navLog('lab-inject', 'ok');
+    } catch (e) {
+      running = false;
+      navLog('lab-inject-err', String((e && e.message) || e));
+    }
+  };
+
+  const poll = async () => {
+    if (settled || win.isDestroyed()) return;
+    try {
+      const url = win.webContents.getURL();
+      if (!url || /about:blank|^data:/.test(url)) return;
+
+      if (/uia\.hpu\.edu\.cn|\/cas\/login|\/sso\/login/i.test(url)) {
+        win.setTitle('统一身份认证 · 请在窗口内登录');
+        return;
+      }
+
+      if (/sj\.hpu\.edu\.cn\/hpu/i.test(url)) {
+        win.setTitle(clickedExp ? '正在进入实验教学…' : '已登录，正在进入实验教学…');
+        if (!clickedExp) {
+          clickedExp = true;
+          const r = await win.webContents.executeJavaScript(CLICK_EXP, true).catch(() => null);
+          if (r && r.href) win.loadURL(r.href);
+        }
+        return;
+      }
+
+      if (/sj\.hpu\.edu\.cn\/TEACH/i.test(url)) {
+        if (!wentLab) {
+          wentLab = true;
+          win.setTitle('正在打开实验课列表…');
+          win.loadURL(LAB_URL);
+          return;
+        }
+        if (!running) {
+          win.setTitle('正在抓取实验课（自动翻页）…');
+          await startScraper();
+        }
+        const raw = await win.webContents.executeJavaScript('window.__labResult || ""', true).catch(() => '');
+        if (raw) {
+          try {
+            const data = JSON.parse(raw);
+            if (data && data.ok) {
+              navLog('lab-ok', `rows=${(data.rows || []).length} pages=${data.pages}`);
+              finish({ ok: true, rows: data.rows || [], count: data.count || 0, pages: data.pages || 1, total: data.total || 0, stop: data.stop || '', url: data.url || url });
+            } else {
+              finish({ ok: false, reason: (data && data.reason) || '没读到实验课' });
+            }
+            return;
+          } catch (e) { /* 还没写完，继续等 */ }
+        }
+        if (running && startedAt && Date.now() - startedAt > 90000) {
+          finish({ ok: false, reason: '抓取超时：列表没读出来，可能还停在登录页或页面结构变了' });
+        }
+        return;
+      }
+
+      win.setTitle('教学平台 · 等待页面…');
+    } catch (e) {
+      navLog('lab-poll-err', String((e && e.message) || e));
+    }
+  };
+
+  win.webContents.on('did-navigate', (_e, url) => navLog('lab-nav', url));
+  win.webContents.on('did-navigate-in-page', (_e, url) => navLog('lab-nav-in-page', url));
+  win.on('closed', () => { if (!settled) { settled = true; if (timer) clearInterval(timer); resolve({ ok: false, reason: '已取消' }); } });
+
+  timer = setInterval(poll, 1500);
+  win.loadURL(SJ_CAS);
+  navLog('lab-start', SJ_CAS);
+  setTimeout(() => poll(), 1200);
+  setTimeout(() => finish({ ok: false, reason: '登录超时，请重试' }), 8 * 60 * 1000);
+}));
+
 /* ---------------- 应用内打开 ---------------------------- */
 /* 统一入口：学校教务自带的账号密码页有问题，只有走统一身份认证才能正常进系统。
    所以打开教务页时不再直连 eams，而是先进 CAS；登录完成落到教务内部页后，再跳到目标页。
