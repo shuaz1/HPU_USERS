@@ -1,5 +1,7 @@
 package cn.hpu.suishouce
 
+import android.content.Intent
+import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import org.json.JSONArray
@@ -63,13 +65,14 @@ class HpuBridge(private val act: MainActivity) {
                 val title = p.optString("title")
                 val ua = p.optString("ua", "auto")
                 val prefill = p.optJSONObject("prefill")?.toString() ?: ""
+                val waitResult = mode == "login" || mode == "grades" || mode == "course"
                 synchronized(this) {
-                    captureId = if (mode == "login" || mode == "grades") cbId else null
+                    captureId = if (waitResult) cbId else null
                 }
                 act.runOnUiThread {
                     try {
                         WebPageActivity.start(act, url, title, mode, ua, prefill)
-                        if (mode != "login" && mode != "grades") {
+                        if (!waitResult) {
                             reply(cbId, true, JSONObject().put("ok", true).put("opened", true).toString())
                         }
                     } catch (e: Exception) {
@@ -91,6 +94,28 @@ class HpuBridge(private val act: MainActivity) {
             }
 
             "session" -> Thread { reply(cbId, true, sessionJson()) }.start()
+
+            // 外部 scheme（alipays:// 这类）：交给系统拉起对应 App，拉不起来就回 false
+            "openScheme" -> {
+                val url = p.optString("url")
+                act.runOnUiThread {
+                    var okToSend = false
+                    var msg = "链接为空"
+                    if (url.isNotEmpty()) {
+                        try {
+                            val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            act.startActivity(i)
+                            okToSend = true
+                            msg = ""
+                        } catch (e: Exception) {
+                            msg = "没有能打开这个链接的应用（可能没装支付宝）"
+                        }
+                    }
+                    if (okToSend) reply(cbId, true, JSONObject().put("ok", true).toString())
+                    else reply(cbId, false, JSONObject().put("message", msg).toString())
+                }
+            }
 
             "clear" -> {
                 CookieManager.getInstance().removeAllCookies(null)

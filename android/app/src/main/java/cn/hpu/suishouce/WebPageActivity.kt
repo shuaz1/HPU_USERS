@@ -90,7 +90,7 @@ class WebPageActivity : Activity() {
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(0xFFF3F5F4.toInt())
 
-        if (mode == "browse" || mode == "free") {
+        if (mode == "browse" || mode == "free" || mode == "course") {
             root.addView(buildBar(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         }
 
@@ -165,6 +165,9 @@ class WebPageActivity : Activity() {
         title.maxLines = 1
         bar.addView(title, LinearLayout.LayoutParams(0, dp(44), 1f))
 
+        if (mode == "course") {
+            bar.addView(barButton("导入") { importCurrentPage() }, LinearLayout.LayoutParams(dp(62), dp(44)))
+        }
         bar.addView(barButton("刷新") { web.reload() }, LinearLayout.LayoutParams(dp(62), dp(44)))
         bar.addView(barButton("关闭") { finish() }, LinearLayout.LayoutParams(dp(62), dp(44)))
         return bar
@@ -348,10 +351,10 @@ class WebPageActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (mode == "login" && !sent) {
+        if ((mode == "login" || mode == "course") && !sent) {
             sent = true
             HpuBridge.deliver(
-                JSONObject().put("ok", false).put("reason", "登录窗口已关闭，没有抓到课表").toString()
+                JSONObject().put("ok", false).put("reason", "登录窗口已关闭，没有读取课表").toString()
             )
         }
         handler.removeCallbacksAndMessages(null)
@@ -367,6 +370,26 @@ class WebPageActivity : Activity() {
             val json = JSONObject().put("ok", html.isNotEmpty()).put("html", html).put("url", at).toString()
             HpuBridge.deliver(json)
             finish()
+        }
+    }
+
+    /** 手动导入：用户自己在网页里进到课表页后，点壳上的「导入」，读当前页 HTML 回传 */
+    private fun importCurrentPage() {
+        if (sent) return
+        val js = "(function(){var h=document.documentElement.outerHTML||'';" +
+            "var onTable=/courseTableForStd/i.test(location.href);" +
+            "var hasDay=/(星期|周[一二三四五六日天])/.test(h);" +
+            "var hasPer=/(节次|第[一二三四五六七八九十]+节|08:00|10:00)/.test(h);" +
+            "return JSON.stringify({url:location.href,ok:onTable||(hasDay&&hasPer)});})()"
+        web.evaluateJavascript(js) { raw ->
+            if (sent) return@evaluateJavascript
+            var hasTable = false
+            try { hasTable = JSONObject(unquote(raw)).optBoolean("ok") } catch (_: Exception) { }
+            if (!hasTable) {
+                toast("请先在网页里进入「课程与成绩 → 课程表」，看到课表后再点导入")
+                return@evaluateJavascript
+            }
+            captureHtml(web.url ?: "")
         }
     }
 

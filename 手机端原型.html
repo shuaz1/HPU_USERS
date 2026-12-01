@@ -58,6 +58,74 @@ html[data-theme="rose"]{
   --hero1:#86304f; --hero1-rgb:134,48,79; --hero2:#601f38; --hero2-rgb:96,31,56; --heroink:#f7c6d6; --heroink-rgb:247,198,214; --mint:#f7cfdc; --mint-rgb:247,207,220; --mintink:#430b21; --mintink-rgb:67,11,33;
   --panel:rgba(30,15,24,.86); --panel2:rgba(44,22,34,.9); --surf:rgba(30,15,24,.6); --surf2:rgba(44,22,34,.6); --track:#4c2132; --track-rgb:76,33,50; --deepline:#170a10; --deepline-rgb:23,10,16;
 }
+/* ---------- 宣纸墨：浅色主题，页面翻成纸，首页问候区留一块深墨作“封签” ---------- */
+html[data-theme="paper"]{
+  --bg:#efeade; --bg-rgb:239,234,222;
+  --bg2:#f7f2e6; --bg2-rgb:247,242,230;
+  --pagebg:#efe8d9; --pagebg-rgb:239,232,217;
+  --bg-a:#fdf9ef; --bg-a-rgb:253,249,239;
+  --bg-b:#f1e9da; --bg-b-rgb:241,233,218;
+  --bg-c:#e3dac6; --bg-c-rgb:227,218,198;
+  --panel:rgba(255,254,250,.97); --panel2:rgba(255,253,246,.98);
+  --surf:rgba(250,243,231,.82); --surf2:rgba(255,253,247,.9);
+  --track:#cfc3ac; --track-rgb:207,195,172;
+  --deepline:#efe7d7; --deepline-rgb:239,231,215;
+  --cyan:#9a3b2e; --cyan-rgb:154,59,46;
+  --blue:#4c6a5c; --blue-rgb:76,106,92;
+  --purple:#7b5a6b; --purple-rgb:123,90,107;
+  --pink:#a94b5f; --pink-rgb:169,75,95;
+  --gold:#9e7226; --gold-rgb:158,114,38;
+  --danger:#b23327; --danger-rgb:178,51,39;
+  --text:#22261e; --text-rgb:34,38,30;
+  --dim:#6c7163; --dim-rgb:108,113,99;
+  --hero1:#3a352b; --hero1-rgb:58,53,43;
+  --hero2:#241f18; --hero2-rgb:36,31,24;
+  --heroink:#e8e0cd; --heroink-rgb:232,224,205;
+  --mint:#9a3b2e; --mint-rgb:154,59,46;
+  --mintink:#fff8ec; --mintink-rgb:255,248,236;
+}
+/* 浅色下的硬编码色补丁：深底上的 #fff 文字、深色遮罩、发光 */
+html[data-theme="paper"] .hello{color:var(--text)}
+html[data-theme="paper"] .qcard h4{color:var(--text)}
+html[data-theme="paper"] .life-card .tx b{color:var(--text)}
+html[data-theme="paper"] .rtxt div:first-child{color:var(--text)}
+html[data-theme="paper"] h2{color:var(--text)}
+html[data-theme="paper"] .tabbar{background:linear-gradient(180deg,rgba(240,234,222,.55),rgba(230,224,211,.97) 40%)}
+html[data-theme="paper"] .btn.solid,html[data-theme="paper"] .btn.mint{color:#fff8ec}
+html[data-theme="paper"] .syncta{background:#fffcf2;color:var(--text)}
+html[data-theme="paper"] .phone{box-shadow:0 0 0 1px rgba(140,120,90,.22),0 30px 70px rgba(95,80,52,.3)}
+html[data-theme="paper"] .phone::before{background-image:linear-gradient(rgba(var(--blue-rgb),.07) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--blue-rgb),.07) 1px,transparent 1px)}
+html[data-theme="paper"] .card,html[data-theme="paper"] .qcard{box-shadow:0 2px 10px rgba(120,100,70,.07)}
+html[data-theme="paper"] .tab.on svg{filter:none}
+html[data-theme="paper"] .tab.on::before{box-shadow:none}
+html[data-theme="paper"] .menu .dot{box-shadow:none}
+html[data-theme="paper"] .hdrow{background:rgba(255,255,255,.09)}
+html[data-theme="paper"] .hdrow .t{color:#b9cdb9}
+html[data-theme="paper"] .wx .wx-txt b{color:var(--text)}
+html[data-theme="paper"] .wx .wx-ico{color:var(--cyan)}
+html[data-theme="paper"] .wx{border-color:rgba(var(--cyan-rgb),.28);background:rgba(var(--cyan-rgb),.06)}
+html[data-theme="paper"] .hero{border-color:rgba(232,224,205,.26)}
+html[data-theme="paper"] .card h2{color:var(--text)!important}
+html[data-theme="paper"] .btn.wechat{color:#fff}
+html[data-theme="paper"] .life-card .ic{background:#efe7d8}
+html[data-theme="paper"] .life-card .ic{filter:saturate(.75)}
+html[data-theme="paper"] .theme-swatches button.on[data-theme="paper"] .sw::after{color:#9a3b2e;text-shadow:none}
+html[data-theme="paper"] .theme-swatches .sw{box-shadow:0 0 0 1px rgba(120,100,70,.18) inset,0 4px 10px rgba(110,90,60,.18)}
+html[data-theme="paper"] .theme-swatches button:last-child:nth-child(3n+1){grid-column:2}
+html[data-theme="paper"] .inp{border-color:rgba(var(--cyan-rgb),.22)}
+html[data-theme="paper"] .field{background:rgba(252,248,238,.92)}
+html[data-theme="paper"] .field:focus-within{background:#fffdf6}
+html[data-theme="paper"] .field input::placeholder{color:#7c8271}
+html[data-theme="paper"] .inp input::placeholder{color:#7c8271}
+html[data-theme="paper"] .todo .box{border-color:rgba(var(--cyan-rgb),.6)}
+html[data-theme="paper"] .todo .box.done{background:rgba(var(--cyan-rgb),.28)}
+html[data-theme="paper"] .field select option:checked{color:#fff8ec}
+html[data-theme="paper"] .ord{background:rgba(252,248,238,.85)}
+html[data-theme="paper"] .gsearch{background:rgba(var(--blue-rgb),.05)}
+html[data-theme="paper"] .gridwrap{background:#fbf5e8}
+html[data-theme="paper"] .daycol{border-left:1px dashed rgba(166,144,110,.3)}
+html[data-theme="paper"] .pcol{border-right:1px dashed rgba(166,144,110,.3)}
+html[data-theme="paper"] .gh + .gh{border-left:1px dashed rgba(166,144,110,.3)}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
@@ -295,6 +363,31 @@ body{
   font-size:11.5px;padding:7px 14px;border-radius:9px;font-family:inherit;letter-spacing:.5px;
 }
 .chip-b.on{border-color:var(--cyan);background:rgba(var(--cyan-rgb), 0.14);color:var(--cyan)}
+
+/* 成绩分析：搜索框 + 分数段分布 */
+.gsearch{display:flex;align-items:center;gap:8px;border:1px solid rgba(var(--blue-rgb), 0.28);
+  background:rgba(var(--blue-rgb), 0.06);border-radius:10px;padding:0 12px;margin-bottom:10px}
+.gsearch .ic{font-size:12px;color:var(--dim)}
+.gsearch input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:12px;
+  padding:9px 0;font-family:inherit;caret-color:var(--cyan)}
+.gsearch input::placeholder{color:var(--dim)}
+.gsearch .clr{font-size:11px;color:var(--dim);padding:6px 2px;cursor:pointer;display:none}
+.gsearch.has .clr{display:block}
+.dist-row{padding:7px 0}
+.dist-top{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-bottom:5px}
+.dist-top b{color:var(--text);font-family:"Cascadia Mono",Consolas,monospace;font-weight:400;font-size:11px}
+.dist-bar{height:6px;border-radius:4px;background:rgba(var(--track-rgb), 0.7);overflow:hidden}
+.dist-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.dist-bar.low i{background:linear-gradient(90deg,#d5766b,var(--gold))}
+
+/* 排序收成一行：一个按钮 + 命中门数 */
+.sortbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sortbar .more{font-size:10px;color:var(--dim)}
+.sortitem{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 14px;margin-bottom:8px;
+  border-radius:10px;border:1px solid rgba(var(--blue-rgb), 0.28);background:rgba(var(--blue-rgb), 0.06);
+  color:var(--text);font-size:13px;font-family:inherit;text-align:left}
+.sortitem.on{border-color:var(--cyan);background:rgba(var(--cyan-rgb), 0.14);color:var(--cyan)}
+.sortitem .tick{font-size:11px;opacity:.9}
 
 .course{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid rgba(var(--track-rgb), 0.55);cursor:pointer}
 .course:last-child{border-bottom:none;padding-bottom:2px}
@@ -684,6 +777,20 @@ html[data-theme="ink"]{
 .stampwrap > * + *{margin-left:16px}
 .hg-note > * + *{margin-left:10px}
 }
+
+/* ---------- 生活服务：三张外跳卡片（只做入口，不碰账号与支付） ---------- */
+.life-list{margin:2px 0 12px}
+.life-card{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:transform .12s}
+.life-card:active{transform:scale(.985)}
+.life-card .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:0 0 auto;background:rgba(var(--cyan-rgb),.15)}
+.life-card.water .ic{background:rgba(var(--blue-rgb),.15)}
+.life-card.wash .ic{background:rgba(var(--purple-rgb),.15)}
+.life-card .tx{flex:1;min-width:0}
+.life-card .tx b{display:block;font-size:15px;font-weight:600;color:#fff}
+.life-card .tx p{font-size:11px;color:var(--dim);margin-top:5px;line-height:1.6}
+.life-card .go{font-size:11px;color:var(--cyan);flex:0 0 auto}
+.life-card.express .ic{background:rgba(var(--gold-rgb),.15)}
+.life-card .direct{font-size:10px;color:var(--gold);flex:0 0 auto;line-height:1.4;text-align:right}
 </style>
 </head>
 <body>
@@ -815,8 +922,8 @@ html[data-theme="ink"]{
       </div>
 
       <button class="btn solid" id="importCourse" style="margin-top:4px">导入课表</button>
-      <div class="notice" style="text-align:center">本地解析：Word(.docx) / JSON；也可在教务系统登录自动取回，导入后写入本机缓存</div>
-      <button class="btn ghost" id="openJw1">统一认证登录 · 取回课表</button>
+      <div class="notice" style="text-align:center">本地解析：Word(.docx) / JSON；也可在教务页面登录后手动导入，导入后写入本机缓存</div>
+      <button class="btn ghost" id="openJw1">统一认证登录 · 手动导入课表</button>
     </section>
 
     <!-- ============ 成绩 ============ -->
@@ -830,8 +937,9 @@ html[data-theme="ink"]{
           </div>
           <div class="gpa-side">
             <div class="kv"><span>总学分</span><b id="gpaCredit">78.0</b></div>
+            <div class="kv"><span>加权均分</span><b id="gpaAvg">86.4</b></div>
             <div class="kv"><span>已修课程</span><b id="gpaCount">24 门</b></div>
-            <div class="kv"><span>专业排名</span><b id="gpaRank">未同步</b></div>
+            <div class="kv"><span>优良率</span><b id="gpaGood">62.5%</b></div>
             <div class="kv"><span>不及格</span><b id="gpaFail" style="color:var(--cyan)">0 门</b></div>
           </div>
         </div>
@@ -844,6 +952,27 @@ html[data-theme="ink"]{
       </div>
 
       <div class="chips" id="termChips"></div>
+      <div class="chips" id="catChips"></div>
+      <div class="gsearch" id="gradeSearchWrap">
+        <span class="ic">搜</span>
+        <input id="gradeSearch" placeholder="课程名，可与上面的筛选叠加">
+        <span class="clr" id="gradeSearchClr">清空</span>
+      </div>
+      <div class="sortbar">
+        <button class="chip-b" id="sortBtn">排序：按学期</button>
+        <span class="more" id="gradeHitNote">当前 8 门</span>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h2>分数段分布</h2><span class="more">按学分占比</span></div>
+        <div id="distBars"></div>
+        <div class="notice" id="distNote" style="margin:8px 0 0;display:none">等级制成绩按「优秀 95 / 良好 85 / 中等 75 / 及格 65」折算后参与均分与分布。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h2>学期趋势</h2><span class="more">加权均分</span></div>
+        <div id="trendBox"></div>
+      </div>
 
       <div class="card">
         <div class="card-title"><h2>成绩明细</h2><span class="more" id="gradeCount">8 门</span></div>
@@ -883,10 +1012,42 @@ html[data-theme="ink"]{
       </div>
     </section>
 
-    <!-- ============ 电费 ============ -->
+    <!-- ============ 宿舍：生活 + 用电 ============ -->
     <section class="screen" id="s-power">
-      <h2 class="hello">宿舍用电</h2>
-      <p class="hello-sub">学校电费查询系统 · 免登录只读 · 不代收充值</p>
+      <h2 class="hello">宿舍</h2>
+      <p class="hello-sub">生活服务 · 用电查询 · 只做入口与只读</p>
+
+      <div class="card">
+        <div class="card-title"><h2>生活</h2><span class="more">支付宝小程序</span></div>
+        <div class="life-list" style="margin:2px 0 0">
+          <div class="life-card" data-life="bath">
+            <div class="ic">🚿</div>
+            <div class="tx"><b>洗澡 · 社慧通</b><p>充值后扫淋浴屏上的码出水，长按结束</p></div>
+            <div class="go">支付宝 ›</div>
+          </div>
+          <div class="life-card water" data-life="water">
+            <div class="ic">💧</div>
+            <div class="tx"><b>直饮水 · 胖乖生活</b><p>选校区后扫饮水机码取水，自动结算</p></div>
+            <div class="go">支付宝 ›</div>
+          </div>
+          <div class="life-card wash" data-life="wash">
+            <div class="ic">🧺</div>
+            <div class="tx"><b>洗衣机 · U净生活</b><p>放好衣物扫机身码选程序，付款后自动启动</p></div>
+            <div class="go">支付宝 ›</div>
+          </div>
+          <div class="life-card express" data-life="express">
+            <div class="ic">📦</div>
+            <div class="tx"><b>快递 · 递管家</b><p>直达我的专属码；首次未登录会先走它自己的登录</p></div>
+            <div class="direct">直达<br>专属码</div>
+          </div>
+        </div>
+        <div class="notice" style="margin:10px 0 0">点卡片跳到支付宝里对应的小程序，第一次用要在那边自己登录，充值扣费都在他们系统里完成。本 App 只做入口，不存账号、不读专属码。</div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 4px 10px">
+        <h2 style="font-size:16px;color:#fff">宿舍用电</h2>
+        <span style="font-size:11px;color:var(--dim)">免登录 · 只读</span>
+      </div>
 
       <div class="card">
         <div class="card-title"><h2>实时余额与记录</h2><span class="more" id="pwSyncAt"></span></div>
@@ -968,6 +1129,7 @@ html[data-theme="ink"]{
 
       <div class="card">
         <div class="card-title"><h2>关于与帮助</h2><span class="more" id="verTag">v1.0.0</span></div>
+        <div class="menu" id="openNotes"><div class="l"><span class="dot" style="background:var(--gold)"></span>更新说明</div><div class="v" id="notesBadge">本次更新 ›</div></div>
         <div class="menu" id="openHelp"><div class="l"><span class="dot"></span>使用说明</div><div class="v">查看 ›</div></div>
         <div class="menu" id="openThanks"><div class="l"><span class="dot" style="background:var(--gold);box-shadow:0 0 8px var(--gold)"></span>关于这份工具</div><div class="v">刷子制作 ›</div></div>
         <div class="menu"><div class="l"><span class="dot" style="background:var(--purple)"></span>版本</div><div class="v" id="verRow">1.0.0</div></div>
@@ -981,6 +1143,12 @@ html[data-theme="ink"]{
         <div class="menu" data-link="utility"><div class="l"><span class="dot" style="background:var(--purple);box-shadow:0 0 8px var(--purple)"></span>宿舍电费查询站</div><div class="v">打开 ›</div></div>
         <div class="menu" data-link="pay"><div class="l"><span class="dot" style="background:var(--pink);box-shadow:0 0 8px var(--pink)"></span>缴费平台（学费 / 住宿费）</div><div class="v">打开 ›</div></div>
         <div class="menu" data-link="portal"><div class="l"><span class="dot" style="background:var(--gold);box-shadow:0 0 8px var(--gold)"></span>办事大厅（手机端）</div><div class="v">打开 ›</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h2>生活</h2><span class="more">支付宝小程序</span></div>
+        <div class="menu" data-go="power"><div class="l"><span class="dot" style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></span>洗澡 / 饮水 / 洗衣 / 快递</div><div class="v">宿舍页 ›</div></div>
+        <div class="notice">这四家都在支付宝里有官方小程序，点进去会跳到支付宝；入口收在「宿舍」页顶部，本 App 只做入口，不登录、不存账号、不代收费用。</div>
       </div>
 
       <div style="text-align:center;font-size:10px;color:var(--dim);padding:8px 0 4px">
@@ -1038,8 +1206,8 @@ html[data-theme="ink"]{
       </div>
 
       <div id="loginShellBody" style="display:none">
-        <p class="login-note" style="margin-top:0;margin-bottom:18px">App 会打开学校页面的真实登录窗口：窗口内可直接填学号/密码/验证码，也可点页面上的「从平台登录」走统一认证。密码不经过本应用；登录完成后自动抓取。</p>
-        <button class="btn mint full" id="shellLoginBtn">打开教务登录窗口（抓课表、成绩）</button>
+        <p class="login-note" style="margin-top:0;margin-bottom:18px">App 会打开学校页面的真实登录窗口：在窗口里登录后，自己点「课程与成绩 → 课程表」进到课表页，再点窗口顶部的「导入」读取当前课表。密码不经过本应用。</p>
+        <button class="btn mint full" id="shellLoginBtn">打开教务页面，手动导入课表</button>
         <p class="login-note" style="margin:10px 0 0">教学平台（实验课）那条链路已停用。教务课表里没有的实验课，直接在课表页用「＋ 手动添加课」补上。</p>
         <button class="btn ghost full" id="shellClearBtn" style="margin-top:12px">清除本机登录会话</button>
       </div>
@@ -1075,7 +1243,7 @@ html[data-theme="ink"]{
   const $$ = s => Array.from(document.querySelectorAll(s));
   // 版本号：改这两行，设置页/页脚/缓存标记一起变
   const APP_VERSION = '1.1.2';
-  const APP_BUILD = '2026-11-27';
+  const APP_BUILD = '2026-11-30';
   const AUTHOR = '刷子';
   // 是否跑在桌面 WebView 壳里（壳注入 window.hpu）
   const IN_SHELL = !!(window.hpu && window.hpu.isShell);
@@ -1161,27 +1329,27 @@ html[data-theme="ink"]{
     seasonAuto: true,   // 默认按日期自动跟随（5.1–9.30 夏令）
     grades: {
       '26春': [
-        {n:'数据结构与算法', c:4, s:92},
-        {n:'计算机网络', c:3.5, s:86},
-        {n:'操作系统', c:4, s:88},
-        {n:'数据库系统', c:3, s:90},
-        {n:'概率论与数理统计', c:3, s:78},
-        {n:'大学英语 III', c:3, s:84, attr:'选修'},
-        {n:'计算机组成原理', c:4, s:89},
-        {n:'毛泽东思想和中特理论', c:2, s:91},
+        {n:'数据结构与算法', c:4, s:92, cat:'专业课', code:'CS201'},
+        {n:'计算机网络', c:3.5, s:86, cat:'专业课', code:'CS202'},
+        {n:'操作系统', c:4, s:88, cat:'专业课', code:'CS203'},
+        {n:'数据库系统', c:3, s:90, cat:'专业课', code:'CS204'},
+        {n:'概率论与数理统计', c:3, s:78, cat:'学科基础课', code:'MA203'},
+        {n:'大学英语 III', c:3, s:84, cat:'公共基础课', attr:'选修', code:'EN103'},
+        {n:'计算机组成原理', c:4, s:89, cat:'专业课', code:'CS205'},
+        {n:'毛泽东思想和中特理论', c:2, s:91, cat:'通识课', code:'PE102'},
       ],
       '25秋': [
-        {n:'高等数学 A1', c:4, s:81},
-        {n:'线性代数', c:3, s:87},
-        {n:'程序设计基础', c:4, s:95},
-        {n:'大学英语 II', c:3, s:86},
-        {n:'中国近现代史纲要', c:2, s:90},
+        {n:'高等数学 A1', c:4, s:81, cat:'学科基础课', code:'MA101'},
+        {n:'线性代数', c:3, s:87, cat:'学科基础课', code:'MA102'},
+        {n:'程序设计基础', c:4, s:95, cat:'专业课', code:'CS101'},
+        {n:'大学英语 II', c:3, s:86, cat:'公共基础课', code:'EN102'},
+        {n:'中国近现代史纲要', c:2, s:90, cat:'通识课', code:'HI101'},
       ],
       '25春': [
-        {n:'大学物理', c:4, s:79},
-        {n:'离散数学', c:3, s:88},
-        {n:'体育（篮球）', c:1, s:92, attr:'实践'},
-        {n:'思想道德与法治', c:3, s:89},
+        {n:'大学物理', c:4, s:79, cat:'学科基础课', code:'PH101'},
+        {n:'离散数学', c:3, s:88, cat:'专业课', code:'MA104'},
+        {n:'体育（篮球）', c:1, s:92, cat:'实践环节', attr:'实践', code:'PE101'},
+        {n:'思想道德与法治', c:3, s:89, cat:'通识课', code:'PE103'},
       ]
     },
     library: {status:'idle', venue:'', seat:'', slot:''},
@@ -1198,6 +1366,9 @@ html[data-theme="ink"]{
     zone: '南校区',
     gradeReal: [],          // 从教务同步来的真实成绩
     gradeSyncAt: '',
+    gradeCat: '全部',        // 成绩分析：类别筛选
+    gradeSort: 'term',       // 成绩分析：排序方式
+    gradeQ: '',              // 成绩分析：课程名搜索
     countdown: [
       {n:'期末考试周', d:'2027-01-11'},
       {n:'四六级考试', d:'2026-12-19'},
@@ -1339,14 +1510,62 @@ html[data-theme="ink"]{
         1. 先在首页填好学号、姓名、密码；只保存学号和姓名，密码不落盘。<br>
         2. 课表：课表页「导入课表」支持 Word(.docx) / JSON，也可走教务系统登录自动取回。<br>
         3. 成绩：成绩页点同步，从教务抓取，自动翻页，结果存本机。<br>
-        4. 电费：宿舍页选楼栋楼层房间，读取余额；只读，不代收充值。<br>
-        5. 座位：图书馆页打开座位系统，登录后选座。<br>
-        6. 数据都在本机缓存里；换手机重新填写即可，卸载后清空。
+        4. 生活：在「宿舍」页最上面的「生活」卡片里。洗澡、饮水、洗衣、快递四个小程序，点一下跳到支付宝对应小程序；第一次用要在那边自己登录一次。快递卡直达「我的专属码」，出示条码取件。本 App 只做入口，不存账号、不读专属码、不代收费用。<br>
+        5. 电费：同一个宿舍页，在「宿舍用电」下面选楼栋楼层房间读余额；只读，不代收充值。<br>
+        6. 座位：图书馆页打开座位系统，登录后选座。<br>
+        7. 数据都在本机缓存里；换手机重新填写即可，卸载后清空。
       </div>
       <button class="btn solid" id="helpOk" style="margin-top:12px">知道了</button>
     `);
     $('#helpOk').addEventListener('click', closeSheet);
   }
+
+  /* ---------- 更新说明：本机第一次进这个版本时弹一次，之后可从「关于与帮助」里看 ---------- */
+  const RELEASE_NOTES = [
+    {
+      ver: '1.1.2', date: '2026-11-30',
+      items: [
+        '新增「生活」模块：洗澡 · 社慧通、直饮水 · 胖乖生活、洗衣机 · U净生活、快递 · 递管家四个入口，收在「宿舍」页顶部，首页不再单独占位',
+        '快递接入递管家，点卡片直达「我的专属码」页，直接出示条码取件',
+        '外跳改成原生 scheme 直拉支付宝，拉不起来才退回「复制名称」的搜索引导',
+        '宿舍页顺序理顺：生活在上，宿舍用电在下',
+        '使用说明同步更新，补上生活模块的位置和用法'
+      ]
+    }
+  ];
+  const NOTES_KEY = 'campus_notes_seen';
+  function markNotesSeen(){
+    try{ localStorage.setItem(NOTES_KEY, APP_VERSION); }catch(e){}
+    const badge = $('#notesBadge');
+    if(badge) badge.textContent = '查看 ›';
+  }
+  function openNotes(firstSee){
+    const n = RELEASE_NOTES[0];
+    openSheet(`
+      <h3>更新说明</h3>
+      <div class="notice">v${n.ver} · ${n.date}</div>
+      <div style="font-size:12.5px;line-height:2;color:var(--text);margin-top:10px">
+        ${n.items.map(t => '· ' + t).join('<br>')}
+      </div>
+      ${firstSee ? '<div class="notice" style="margin-top:10px">这台手机上第一次看到这个版本，之后不再自动弹出，随时可以在「关于与帮助 › 更新说明」里查看。</div>' : ''}
+      <button class="btn solid" id="notesOk" style="margin-top:12px">知道了</button>
+    `);
+    $('#notesOk').addEventListener('click', () => { closeSheet(); markNotesSeen(); });
+  }
+  function notesUnseen(){
+    try{ return localStorage.getItem(NOTES_KEY) !== APP_VERSION; }catch(e){ return false; }
+  }
+  function scheduleNotes(){
+    if(!notesUnseen()) { markNotesSeen(); return; }
+    const badge = $('#notesBadge');
+    if(badge) badge.textContent = '有新内容 ›';
+    // 首启的资料弹窗、课表导入优先，等它们处理完再弹
+    setTimeout(() => {
+      if($('#mask').classList.contains('on')) return;
+      openNotes(true);
+    }, 900);
+  }
+  $('#openNotes').addEventListener('click', () => openNotes(false));
   $('#openHelp').addEventListener('click', openHelp);
   $('#openThanks').addEventListener('click', openThanks);
   renderVersion();
@@ -2628,77 +2847,268 @@ html[data-theme="ink"]{
     }).join('');
   }
 
-  function renderGrades(){
+  /* ---------- 成绩分析：分类归一化 / 筛选 / 排序 / 分布 ---------- */
+  const CAT_CHIPS = ['全部', '专业课', '通识公共', '选修', '实践', '其他'];
+  const SORTS = [
+    { k: 'term', n: '按学期' },
+    { k: 'scoreDown', n: '分数高→低' },
+    { k: 'scoreUp', n: '分数低→高' },
+    { k: 'creditDown', n: '学分多→少' },
+    { k: 'gpaDown', n: '绩点高→低' },
+  ];
+
+  // 把教务的「课程类别 / 课程属性」归到五个稳定桶，口径不明时宁可进「其他」
+  function catBucket(g){
+    const cat = String(g.cat || ''), attr = String(g.attr || ''), name = String(g.name || g.n || '');
+    if(/实践|实习|实验|实训|课程设计/.test(cat) || /实验|实习|实训|课程设计|上机/.test(name)) return '实践';
+    if(/专业/.test(cat)) return /选修|限选|任选/.test(attr) ? '专业选修' : '专业必修';
+    if(/通识|公共|素质|学科基础|基础课|人文|社科|外语|思政/.test(cat)) return '通识公共';
+    if(/英语|体育|思政|马克思|毛泽东|近现代史|思想道德|军事|形势与政策|大学语文/.test(name)) return '通识公共';
+    return '其他';
+  }
+  function catPass(chip, bucket, g){
+    if(chip === '全部') return true;
+    if(chip === '专业课') return bucket === '专业必修' || bucket === '专业选修';
+    if(chip === '通识公共') return bucket === '通识公共';
+    if(chip === '选修') return /选修|限选|任选/.test(String(g.attr || ''));
+    if(chip === '实践') return bucket === '实践';
+    if(chip === '其他') return bucket === '其他';
+    return true;
+  }
+  // 教务数据和内置示例数据统一成一种形状，后面只走一条渲染路
+  // gradeAll() 不按学期过滤，学期趋势要用全量；gradeBase() 再按当前学期筛
+  function gradeAll(){
     const real = S.gradeReal || [];
     if(real.length){
+      return real.map(g => ({
+        name: g.name, credit: g.credit || 0, raw: g.final || g.score || '',
+        term: g.term, termLabel: termText(g.term),
+        cat: g.cat || '', attr: g.attr || '', code: g.code || '', gpa: g.gpa || 0
+      }));
+    }
+    const out = [];
+    Object.keys(S.grades).forEach(t => (S.grades[t] || []).forEach(g => out.push({
+      name: g.n, credit: g.c || 0, raw: String(g.s), term: t, termLabel: t,
+      cat: g.cat || '', attr: g.attr || '', code: g.code || '', gpa: GPA_MAP(g.s)
+    })));
+    return out;
+  }
+  function gradeBase(){
+    const all = gradeAll();
+    if((S.gradeReal || []).length){
       const terms = realTerms();
       if(S.term !== '全部' && !terms.includes(S.term)) S.term = '全部';
-      const list = S.term === '全部' ? real.slice() : real.filter(g => g.term === S.term);
-      const credit = list.reduce((a, g) => a + (g.credit || 0), 0);
-      const gp = list.reduce((a, g) => a + (g.credit || 0) * (g.gpa || 0), 0);
-      const gpa = credit ? gp / credit : 0;
-      const fail = list.filter(g => {
-        const n = scoreNum(g.final || g.score);
-        return n >= 0 && n < 60;
-      }).length;
-
-      $('#gpaVal').textContent = gpa.toFixed(2);
-      $('#gpaCredit').textContent = credit.toFixed(1);
-      $('#gpaCount').textContent = list.length + ' 门';
-      $('#gpaFail').textContent = fail + ' 门';
-      $('#gpaFail').style.color = fail ? 'var(--danger)' : 'var(--cyan)';
-      $('#gpaTermLabel').textContent = S.term === '全部' ? '全部学期' : termText(S.term);
-      $('#gpaRing').style.background = `conic-gradient(var(--cyan) 0 ${Math.min(100, gpa / 4 * 100)}%,rgba(var(--track-rgb), 0.65) ${Math.min(100, gpa / 4 * 100)}% 100%)`;
-
-      $('#gradeCount').textContent = list.length + ' 门';
-      $('#gradeList').innerHTML = list
-        .slice()
-        .sort((a, b) => String(b.term).localeCompare(String(a.term)) || String(a.name).localeCompare(String(b.name)))
-        .map(g => {
-          const txt = g.final || g.score || '—';
-          const n = scoreNum(txt);
-          const cls = n >= 90 ? 's-high' : (n >= 60 ? 's-mid' : 's-low');
-          const sub = [g.credit ? g.credit + ' 学分' : '', termText(g.term), g.cat || g.attr || ''].filter(Boolean).join(' · ');
-          return `<div class="grade">
-            <div class="n">${g.name}<span>${sub}</span></div>
-            <div class="r"><span class="s ${cls}">${txt}</span><span class="gp">绩点 ${(g.gpa || 0).toFixed(1)}</span></div>
-          </div>`;
-        }).join('');
-
-      $('#gradeSrcNote').textContent = `成绩来自教务同步，共 ${real.length} 门；绩点按教务给的数值按学分加权。`;
-      const at = S.gradeSyncAt ? new Date(S.gradeSyncAt) : null;
-      $('#gradeSyncNote').textContent = at && !isNaN(at)
-        ? `上次同步：${at.getMonth() + 1}月${at.getDate()}日 ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} · 数据只存本机`
-        : '数据只存本机，不会上传。';
-    }else{
-      const list = S.term === '全部'
-        ? flat1(Object.values(S.grades))
-        : (S.grades[S.term] || []);
-      const gpa = calcGPA(list);
-      const credit = list.reduce((a, g) => a + g.c, 0);
-      $('#gpaVal').textContent = gpa.toFixed(2);
-      $('#gpaCredit').textContent = credit.toFixed(1);
-      $('#gpaCount').textContent = list.length + ' 门';
-      $('#gpaFail').textContent = list.filter(g => g.s < 60).length + ' 门';
-      $('#gpaFail').style.color = list.some(g => g.s < 60) ? 'var(--danger)' : 'var(--cyan)';
-      $('#gpaTermLabel').textContent = S.term === '全部' ? '全部学期' : '20' + S.term;
-      const pct = Math.min(100, gpa / 4 * 100);
-      $('#gpaRing').style.background = `conic-gradient(var(--cyan) 0 ${pct}%,rgba(var(--track-rgb), 0.65) ${pct}% 100%)`;
-
-      $('#gradeCount').textContent = list.length + ' 门';
-      $('#gradeList').innerHTML = list.map(g => `
-        <div class="grade">
-          <div class="n">${g.n}<span>${g.c} 学分 · ${g.attr || '必修'}</span></div>
-          <div class="r"><span class="s ${g.s >= 90 ? 's-high' : (g.s >= 60 ? 's-mid' : 's-low')}">${g.s}</span><span class="gp">绩点 ${GPA_MAP(g.s).toFixed(1)}</span></div>
-        </div>`).join('');
     }
+    return S.term === '全部' ? all : all.filter(g => g.term === S.term);
+  }
+
+  function renderCatChips(){
+    const cur = S.gradeCat || '全部';
+    $('#catChips').innerHTML = CAT_CHIPS.map(c =>
+      `<button class="chip-b ${c === cur ? 'on' : ''}" data-cat="${c}">${c}</button>`).join('');
+  }
+  function renderSortBar(count){
+    const cur = S.gradeSort || 'term';
+    const it = SORTS.find(s => s.k === cur) || SORTS[0];
+    const btn = $('#sortBtn');
+    if(btn) btn.textContent = '排序：' + it.n;
+    const note = $('#gradeHitNote');
+    if(note) note.textContent = '当前 ' + (count || 0) + ' 门';
+  }
+
+  // 学期趋势：按学期算加权均分，画一条折线（不跟着学期筛选走，跟着类别和搜索走）
+  function renderTrend(rows){
+    const box = $('#trendBox');
+    if(!box) return;
+    const map = {};
+    rows.forEach(g => {
+      if(!(g.score >= 0)) return;                 // 没有百分制分数的不参与
+      const t = g.term || '—';
+      const o = map[t] = map[t] || { t, label: g.termLabel || t, cr: 0, sum: 0, n: 0 };
+      o.cr += g.credit; o.sum += g.credit * g.score; o.n++;
+    });
+    const list = Object.keys(map).map(k => map[k])
+      .filter(o => o.cr > 0)
+      .sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    if(!list.length){
+      box.innerHTML = `<div class="notice" style="margin:0">还没有带分数的课程，画不了趋势。</div>`;
+      return;
+    }
+    if(list.length === 1){
+      box.innerHTML = `<div class="notice" style="margin:0">现在只有「${list[0].label}」这一个学期的分数，再同步一个学期就能看出走势。</div>`;
+      return;
+    }
+    list.forEach(o => { o.avg = o.sum / o.cr; });
+
+    const W = 330, H = 154, PL = 30, PR = 10, PT = 16, PB = 24;
+    const lo = Math.max(0, Math.min(60, Math.floor(Math.min(...list.map(o => o.avg)) / 10) * 10));
+    const hi = Math.min(100, Math.max(90, Math.ceil((Math.max(...list.map(o => o.avg)) + 4) / 10) * 10));
+    const span = hi - lo || 1;
+    const x = i => PL + (W - PL - PR) * (list.length === 1 ? 0.5 : i / (list.length - 1));
+    const y = v => PT + (H - PT - PB) * (1 - (v - lo) / span);
+
+    let grid = '';
+    for(let v = lo; v <= hi; v += 10){
+      grid += `<line x1="${PL}" y1="${y(v)}" x2="${W - PR}" y2="${y(v)}" stroke="rgba(127,231,200,.16)" stroke-width="1"/>`
+            + `<text x="${PL - 6}" y="${y(v) + 3}" text-anchor="end" font-size="8" fill="rgba(150,180,190,.75)">${v}</text>`;
+    }
+    const pts = list.map((o, i) => `${x(i)},${y(o.avg)}`).join(' ');
+    const dots = list.map((o, i) => {
+      const py = y(o.avg);
+      const ty = py - 9 < 11 ? py + 15 : py - 9;   // 靠顶部时值标往下挪，别被裁掉
+      const anchor = i === 0 ? 'start' : (i === list.length - 1 ? 'end' : 'middle');
+      const lx = i === 0 ? x(i) + 4 : (i === list.length - 1 ? x(i) - 2 : x(i));
+      return `
+      <circle cx="${x(i)}" cy="${py}" r="3.2" fill="var(--cyan)"/>
+      <text x="${lx}" y="${ty}" text-anchor="${anchor}" font-size="9.5" fill="#d8e8e4">${o.avg.toFixed(1)}</text>
+      <text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="rgba(150,180,190,.85)">${o.label}</text>`;
+    }).join('');
+
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="各学期加权均分">
+      ${grid}
+      <polyline points="${pts}" fill="none" stroke="var(--cyan)" stroke-width="1.6" stroke-linejoin="round"/>
+      ${dots}
+    </svg>
+    <div class="notice" style="margin:6px 0 0">按学期把学分加权均分连起来，纵轴 ${lo}–${hi}；等级制成绩按上表口径折算。</div>`;
+  }
+
+  function renderGrades(){
+    const base = gradeBase();
+    const q = String(S.gradeQ || '').trim().toLowerCase();
+    const chip = S.gradeCat || '全部';
+
+    const list = base
+      .map(g => Object.assign(g, { score: scoreNum(g.raw), bucket: catBucket(g) }))
+      .filter(g => catPass(chip, g.bucket, g))
+      .filter(g => !q || String(g.name).toLowerCase().includes(q));
+
+    const sortKey = S.gradeSort || 'term';
+    const cmp = {
+      term: (a, b) => String(b.term).localeCompare(String(a.term)) || String(a.name).localeCompare(String(b.name)),
+      scoreDown: (a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name)),
+      scoreUp: (a, b) => a.score - b.score || String(a.name).localeCompare(String(b.name)),
+      creditDown: (a, b) => b.credit - a.credit || String(a.name).localeCompare(String(b.name)),
+      gpaDown: (a, b) => b.gpa - a.gpa || String(a.name).localeCompare(String(b.name)),
+    }[sortKey] || (() => 0);
+    list.sort(cmp);
+
+    const credit = list.reduce((a, g) => a + g.credit, 0);
+    const gp = list.reduce((a, g) => a + g.credit * g.gpa, 0);
+    const gpa = credit ? gp / credit : 0;
+    const scored = list.filter(g => g.score >= 0);
+    const sc = scored.reduce((a, g) => a + g.credit, 0);
+    const avg = sc ? scored.reduce((a, g) => a + g.credit * g.score, 0) / sc : 0;
+    const goodPct = sc ? scored.filter(g => g.score >= 80).reduce((a, g) => a + g.credit, 0) / sc * 100 : 0;
+    const fail = list.filter(g => g.score >= 0 && g.score < 60).length;
+
+    $('#gpaVal').textContent = gpa.toFixed(2);
+    $('#gpaCredit').textContent = credit.toFixed(1);
+    $('#gpaAvg').textContent = sc ? avg.toFixed(1) : '—';
+    $('#gpaCount').textContent = list.length + ' 门';
+    $('#gpaGood').textContent = sc ? goodPct.toFixed(1) + '%' : '—';
+    $('#gpaFail').textContent = fail + ' 门';
+    $('#gpaFail').style.color = fail ? 'var(--danger)' : 'var(--cyan)';
+    const termLabel = S.term === '全部' ? '全部学期' : ((S.gradeReal || []).length ? termText(S.term) : S.term);
+    $('#gpaTermLabel').textContent = chip === '全部' ? termLabel : termLabel + ' · ' + chip;
+    const pct = Math.max(0, Math.min(100, gpa / 4 * 100));
+    $('#gpaRing').style.background = `conic-gradient(var(--cyan) 0 ${pct}%,rgba(var(--track-rgb), 0.65) ${pct}% 100%)`;
+
+    // 分数段分布：主口径学分占比，副口径门数
+    const BANDS = [
+      { n: '90–100', ok: s => s >= 90 },
+      { n: '80–89', ok: s => s >= 80 && s < 90 },
+      { n: '70–79', ok: s => s >= 70 && s < 80 },
+      { n: '60–69', ok: s => s >= 60 && s < 70 },
+      { n: '60 以下', ok: s => s < 60, low: true },
+    ];
+    $('#distBars').innerHTML = !list.length
+      ? `<div class="notice" style="margin:0">当前筛选没有课程，分布是空的。</div>`
+      : (sc ? BANDS.map(b => {
+          const rows = scored.filter(g => b.ok(g.score));
+          const cr = rows.reduce((a, g) => a + g.credit, 0);
+          const share = cr / sc * 100;
+          return `<div class="dist-row">
+            <div class="dist-top"><span>${b.n}</span><span><b>${share.toFixed(1)}%</b> · ${cr.toFixed(0)} 学分 · ${rows.length} 门</span></div>
+            <div class="dist-bar ${b.low ? 'low' : ''}"><i style="width:${share}%"></i></div>
+          </div>`;
+        }).join('') : `<div class="notice" style="margin:0">这些课没有百分制分数（可能是等级制），看不了分布。</div>`);
+
+    const hasLevel = list.some(g => GRADE_LEVEL[String(g.raw || '').trim()] !== undefined);
+    const distNote = $('#distNote');
+    if(distNote) distNote.style.display = hasLevel ? 'block' : 'none';
+
+    // 学期趋势用全量学期（不受学期 chip 影响），但跟随类别筛选和搜索
+    const trendRows = gradeAll()
+      .map(g => Object.assign(g, { score: scoreNum(g.raw), bucket: catBucket(g) }))
+      .filter(g => catPass(chip, g.bucket, g))
+      .filter(g => !q || String(g.name).toLowerCase().includes(q));
+    renderTrend(trendRows);
+
+    $('#gradeCount').textContent = list.length + ' 门';
+    $('#gradeList').innerHTML = list.length ? list.map(g => {
+      const cls = g.score >= 90 ? 's-high' : (g.score >= 60 ? 's-mid' : 's-low');
+      const sub = [g.credit ? g.credit + ' 学分' : '', g.termLabel, g.bucket, g.code].filter(Boolean).join(' · ');
+      return `<div class="grade">
+        <div class="n">${g.name}<span>${sub}</span></div>
+        <div class="r"><span class="s ${cls}">${g.raw || '—'}</span><span class="gp">绩点 ${g.gpa.toFixed(1)}</span></div>
+      </div>`;
+    }).join('') : `<div class="notice" style="margin:0;text-align:center">没有匹配的课程，换个关键词或筛选项试试</div>`;
+
+    const real = S.gradeReal || [];
+    $('#gradeSrcNote').textContent = real.length
+      ? `成绩来自教务同步，共 ${real.length} 门；绩点按教务给的数值按学分加权。`
+      : '还没从教务取过成绩，下面是本地示例。点「同步成绩」会用同一套统一认证登录，把成绩表读回来，超过一页会自动翻页。';
+    const at = S.gradeSyncAt ? new Date(S.gradeSyncAt) : null;
+    $('#gradeSyncNote').textContent = at && !isNaN(at)
+      ? `上次同步：${at.getMonth() + 1}月${at.getDate()}日 ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} · 数据只存本机`
+      : '数据只存本机，不会上传。';
+
+    // 记住用户上次的筛选：输入框回填
+    const inp = $('#gradeSearch');
+    if(inp && inp.value !== String(S.gradeQ || '')) inp.value = String(S.gradeQ || '');
+    const wrap = $('#gradeSearchWrap');
+    if(wrap) wrap.classList.toggle('has', !!String(S.gradeQ || '').length);
+
     renderTermChips();
+    renderCatChips();
+    renderSortBar(list.length);
     if(typeof renderHomeGrades === 'function') renderHomeGrades();
   }
 
   $('#termChips').addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b) return;
     S.term = b.dataset.term;
+    renderGrades();
+  });
+  $('#catChips').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    S.gradeCat = b.dataset.cat;
+    renderGrades(); persist();
+  });
+  $('#sortBtn').addEventListener('click', () => {
+    const cur = S.gradeSort || 'term';
+    openSheet(`
+      <h3>排序方式</h3>
+      ${SORTS.map(s => `<button class="sortitem ${s.k === cur ? 'on' : ''}" data-sort="${s.k}">
+        <span>${s.n}</span><span class="tick">${s.k === cur ? '✓' : ''}</span>
+      </button>`).join('')}
+    `);
+  });
+  $('#sheetBody').addEventListener('click', e => {
+    const b = e.target.closest('.sortitem'); if(!b) return;
+    S.gradeSort = b.dataset.sort;
+    closeSheet();
+    renderGrades();
+    persist();
+  });
+  $('#gradeSearch').addEventListener('input', e => {
+    S.gradeQ = e.target.value;
+    renderGrades();
+  });
+  $('#gradeSearchClr').addEventListener('click', () => {
+    S.gradeQ = '';
+    $('#gradeSearch').value = '';
+    $('#gradeSearchWrap').classList.remove('has');
     renderGrades();
   });
 
@@ -2782,6 +3192,7 @@ html[data-theme="ink"]{
         todos: S.todos || [],
         gradeReal: S.gradeReal || [],
         gradeSyncAt: S.gradeSyncAt || '',
+        gradeCat: S.gradeCat || '全部', gradeSort: S.gradeSort || 'term',
         zone: S.zone || '南校区',
         season: S.season || 'winter',
         seasonAuto: S.seasonAuto !== false,
@@ -2811,6 +3222,10 @@ html[data-theme="ink"]{
       if(Array.isArray(c.todos)) S.todos = c.todos;
       if(Array.isArray(c.gradeReal)) S.gradeReal = c.gradeReal;
       if(typeof c.gradeSyncAt === 'string') S.gradeSyncAt = c.gradeSyncAt;
+      // 学期类别和排序记住，搜索不记：搜索只在这一次进成绩页有效
+      if(typeof c.gradeCat === 'string' && c.gradeCat) S.gradeCat = c.gradeCat;
+      if(typeof c.gradeSort === 'string' && c.gradeSort) S.gradeSort = c.gradeSort;
+      S.gradeQ = '';
       if(c.library) S.library = c.library;
       if(Array.isArray(c.libHistory)) S.libHistory = c.libHistory.filter(h => h && h.s !== '已结束');  // 早期演示记录清掉
       if(c.viewMode) S.viewMode = c.viewMode;
@@ -3042,9 +3457,9 @@ html[data-theme="ink"]{
       <button class="btn ghost" id="pickJson" style="margin-top:10px">导入课表 JSON</button>
       <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
 
-      <div class="notice" style="margin-top:14px">或直接在教务系统登录，自动取回课表</div>
-      <button class="btn ghost" id="inAppLogin">① 打开教务并登录</button>
-      <div class="notice" id="jwStatus">等待教务回传…</div>
+      <div class="notice" style="margin-top:14px">或在教务页面手动导入：登录后进入「课程与成绩 → 课程表」，再点窗口上的「导入」</div>
+      <button class="btn ghost" id="inAppLogin">① 打开教务页面</button>
+      <div class="notice" id="jwStatus">进到课表页后点窗口上的「导入」…</div>
 
       <div class="notice" style="margin-top:16px">Word 课表怎么取（分步）</div>
       <div style="font-size:12px;line-height:2;color:var(--text)">
@@ -3283,6 +3698,57 @@ html[data-theme="ink"]{
     $('#' + id).scrollTop = 0;
   }
 
+  /* ---------- 生活服务：跳到支付宝小程序 ---------- */
+  // appId 是小程序的公开标识，不含个人信息；页面路径进不去时会退回小程序首页
+  const LIFE_APPS = {
+    bath:    { name:'社慧通生活服务', appId:'2021004146630557', page:'main/pages/portal/index/index',
+               how:'先在那边充好余额，再到淋浴屏前选设备或扫屏上的码，点开始出水；用完点结束，按实际时长从余额里扣。' },
+    water:   { name:'胖乖生活',       appId:'2018072460764274', page:'pages/home/index',
+               how:'第一次进去先选校区和楼栋，之后扫饮水机上的码取水，接满按停止，按水量结算。' },
+    wash:    { name:'U净生活',        appId:'2021002174638299', page:'pages/home/home',
+               how:'把衣物放进机器、关好门，扫机身上的码选程序付款，机器自动启动；中途要加衣服先暂停再开门。' },
+    express: { name:'递管家',         appId:'2021005123694847', page:'pages/my/exclusiveCode/index',
+               how:'登录后在「我的」里就是专属码页，出示条码给驿站扫码取件；取件码查询也在这个小程序里。',
+               tip:'这个入口直达「我的专属码」；第一次在这台手机打开会先走小程序自己的登录，登录完再进专属码。' }
+  };
+  function lifeScheme(a){
+    return `alipays://platformapi/startapp?appId=${a.appId}&page=${encodeURIComponent(a.page)}`;
+  }
+  function openLife(key){
+    const a = LIFE_APPS[key];
+    if(!a) return;
+    // 壳里有开 scheme 的通道就直接拉起支付宝；拉不起来（没装/被拒）再落到引导层
+    const bridge = window.hpu;
+    if(bridge && typeof bridge.openScheme === 'function'){
+      bridge.openScheme(lifeScheme(a), a.name).then(() => {
+        toast('正在打开支付宝');
+      }).catch(() => openLifeSheet(a));
+      return;
+    }
+    // 网页预览没有这个通道：给出名字，自己去支付宝搜
+    openLifeSheet(a);
+  }
+  function openLifeSheet(a){
+    openSheet(`
+      <h3>${a.name}</h3>
+      <div class="notice">当前环境没法直接拉起支付宝（网页预览、没装支付宝、或还没装新版 App）。打开支付宝搜下面这个名字就能进小程序。</div>
+      ${a.tip ? `<div class="notice" style="margin-top:8px">${a.tip}</div>` : ''}
+      ${a.how ? `<div class="card" style="margin-top:10px;background:rgba(var(--cyan-rgb),.07)"><div style="font-size:11px;color:var(--dim);margin-bottom:6px">进去之后怎么用</div><div style="font-size:12.5px;line-height:1.9;color:var(--text)">${a.how}</div></div>` : ''}
+      <div class="menu" style="margin-top:10px"><div class="l"><span class="dot"></span>${a.name}</div><div class="v">小程序名称</div></div>
+      <button class="btn solid" id="lifeCopy" style="margin-top:12px">复制名称</button>
+      <button class="btn ghost" id="lifeClose" style="margin-top:10px">知道了</button>
+    `);
+    $('#lifeCopy').addEventListener('click', () => {
+      const done = () => toast('已复制：' + a.name);
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(a.name).then(done).catch(() => toast('复制失败，手动记一下：' + a.name));
+      } else toast('手动记一下：' + a.name);
+    });
+    $('#lifeClose').addEventListener('click', closeSheet);
+  }
+  // 生活服务卡片现在长在「宿舍」页顶部，不再有独立页
+  $$('[data-life]').forEach(el => el.addEventListener('click', () => openLife(el.dataset.life)));
+
   // 校内系统入口（壳内开子窗口，网页预览退回应用内浏览器层）
   // 教务系统：打开统一身份认证登录页，只做浏览登录，不在这里抓课表/成绩
   $$('#s-campus .menu[data-link]').forEach(el => el.addEventListener('click', () => {
@@ -3297,7 +3763,9 @@ html[data-theme="ink"]{
     if(g === 'grades'){
       const act = document.querySelector('.screen.active');
       gradeFrom = act && act.id === 's-home' ? 'home' : 'campus';
+      S.gradeQ = '';   // 每次进页面搜索框都是空的，避免以为数据丢了
       goSection('s-grades', '成绩');
+      renderGrades();
     }
     else if(g === 'card') openWebview(LINKS.pay, '校园卡 / 完美校园');
     else goTab(g);
@@ -3436,6 +3904,8 @@ html[data-theme="ink"]{
     {k:'violet', n:'霓虹紫', c:'#c58cff', c2:'#a9a0ff'},
     {k:'amber',  n:'落日橙', c:'#ffb066', c2:'#ffd08a'},
     {k:'rose',   n:'樱花粉', c:'#ff8fb8', c2:'#ffb3d1'},
+    {k:'paper',  n:'宣纸墨', c:'#efe7d8', c2:'#9a3b2e',
+     grad:'linear-gradient(135deg,#f5efe1 0 54%,#9a3b2e 54% 100%)'},
   ];
   function curTheme(){
     try{ return localStorage.getItem(THEME_KEY) || 'ink'; }catch(e){ return 'ink'; }
@@ -3444,7 +3914,7 @@ html[data-theme="ink"]{
     const cur = document.documentElement.getAttribute('data-theme') || curTheme();
     $('#themeSwatches').innerHTML = THEMES.map(t => `
       <button type="button" data-theme="${t.k}" class="${t.k === cur ? 'on' : ''}">
-        <span class="sw" style="background:linear-gradient(135deg,${t.c},${t.c2})"></span>${t.n}
+        <span class="sw" style="background:${t.grad || ('linear-gradient(135deg,' + t.c + ',' + t.c2 + ')')}"></span>${t.n}
       </button>`).join('');
   }
   function setTheme(k){
@@ -3717,6 +4187,7 @@ $$('.zone-chip').forEach(x => x.classList.toggle('on', x.dataset.zone === (S.zon
   // 首次进入：先补个人资料（学号/姓名/密码都必填）；填完再决定要不要弹课表导入
   if(!(S.profile && S.profile.name && S.profile.sid)) openProfileSheet(true);
   else if(!hadCache) openCourseImport();
+  else scheduleNotes();   // 资料齐全、有缓存时，才轮到更新说明
 })();
 </script>
 </body>

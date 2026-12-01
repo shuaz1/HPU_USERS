@@ -31,13 +31,20 @@ android/
 3. 先跑一次 `node tools/build-android-assets.js`（在项目根目录执行，生成 assets）。
 4. Build → Build Bundle(s)/APK(s) → Build APK(s)，产物在 `android/app/build/outputs/apk/debug/`。
 
-### 2. 没有 Android Studio：用 GitHub Actions 云编译
+### 2. 纯命令行本地出包（不打开 Studio 界面）
+
+1. 装好 JDK 17、Android SDK（platform 34 / build-tools）、Gradle 8.7，设好 `JAVA_HOME` 和 `ANDROID_HOME`。
+2. 项目根目录先生成 assets：`node tools/build-android-assets.js`。
+3. 进 `android/` 编译：`gradle assembleDebug --no-daemon`。
+4. 产物在 `android/app/build/outputs/apk/debug/app-debug.apk`；debug 包包名带 `.debug` 后缀。
+
+### 3. 没有 Android Studio：用 GitHub Actions 云编译
 
 1. 把整个项目推到自己的 GitHub 仓库（私有仓库也行）。
 2. 仓库已带 `.github/workflows/android.yml`，推 tag 或手动点 Run 就会编译。
 3. 跑完在该次 Actions 页面的 Artifacts 里下 `hpu-release-apk`，解压得到 APK。
 
-### 3. 自签 release（想长期自己用建议做）
+### 4. 自签 release（想长期自己用建议做）
 
 ```bash
 keytool -genkeypair -v -keystore hpu-release.jks -alias hpu \

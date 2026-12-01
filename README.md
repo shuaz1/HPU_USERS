@@ -5,7 +5,7 @@
 把课表、成绩、宿舍电费、图书馆座位这几件每天都得干的事塞进一个 App，课表一眼能看到，电费余额不用反复登录，成绩同步后自己算加权。
 
 - 平台：Android（minSdk 21，targetSdk 34）
-- 当前版本：v1.1.2（2026-11-27）
+- 当前版本：v1.1.2（2026-11-30，versionCode 13，debug 测试包）
 - 作者：刷子制作
 - 仓库：本仓库只做分发和更新，非官方工具，与学校无关
 
@@ -33,11 +33,11 @@
 | 课表 | 周网格 / 日列表切换、翻周、冬夏作息切换、手动加课、导入课表、导出课表 | Word / JSON 文件，或教务系统 |
 | 宿舍 | 查宿舍电费余额和用量、跳转一卡通购电、应用内直接打开发电站 | 学校电费查询系统（只读） |
 | 图书馆 | 打开座位预约系统、记下自己约的座位和时段 | 图书馆座位预约系统（自记项只存本机） |
-| 校园 | 六套配色、使用说明、版本与更新、导出 / 导入备份、校内系统入口（教务、缴费、办事大厅等） | 本机设置 + 学校各系统 |
+| 校园 | 七套配色（含浅色宣纸墨）、使用说明、版本与更新、导出 / 导入备份、校内系统入口（教务、缴费、办事大厅等） | 本机设置 + 学校各系统 |
 
 ## 安装
 
-1. 打开 [Releases](../../releases) 页，下载最新一版的 `理工随身册-x.y.z.apk`。
+1. 测试包在 GitHub Actions 对应运行的 Artifacts 里下载 `hpu-debug-apk`；正式版以后放到 [Releases](../../releases) 页。
 2. 手机上允许「安装未知来源应用」后再装。
 3. 第一次打开会要求填学号和姓名——只存在这台手机上，用来给教务登录和成绩同步用，密码不保存。
 
@@ -53,7 +53,7 @@
 
 1. **导入课表 Word（.docx）**：最稳的一条路，Word 里本来就有表格结构，识别不出错。
 2. **导入课表 JSON**：给会自己整理数据的人用，格式见仓库里的 `课表标准格式样例.json` 和 `课表数据契约v1.md`。
-3. **打开教务并登录**：应用内打开统一身份认证，登录后自动取回本学期课表（教务偶尔抽风，失败就回到前两条）。
+3. **教务页面手动导入**：应用内打开统一身份认证，登录后自己在网页里点「课程与成绩 → 课程表」进到课表页，再点窗口顶部的「导入」读取当前页课表。教务页面结构一变就可能读不到，失败就回到前两条。
 
 Word 课表怎么取，面板里写了五步，照做即可：
 
@@ -99,7 +99,7 @@ Word 课表怎么取，面板里写了五步，照做即可：
 
 ### 8. 校园页
 
-- **外观**：墨绿铜、极光绿、冰川蓝、霓虹紫、落日橙、樱花粉六套配色，点了立刻生效，下次打开还是这套。
+- **外观**：墨绿铜、极光绿、冰川蓝、霓虹紫、落日橙、樱花粉、宣纸墨（浅色）七套配色，点了立刻生效，下次打开还是这套。
 - **数据来源**：写清每个模块的数据是从哪来的、哪些只读、哪些只存本机。
 - **使用说明 / 关于 / 版本**：版本号、构建日期、作者。
 - **校内系统入口**：成绩、教务登录、图书馆、电费、缴费平台、办事大厅，都在应用内打开，不用来回切浏览器。
@@ -123,13 +123,13 @@ App 启动时会读本仓库的最新 tag，和自己内置的版本号比对：
 
 ## 已知限制
 
-- 教务系统偶尔返回报错（例如 `id to load is required for loading`），是教务侧的问题，重试或换个时间再登；实在不行走 Word 导入。
+- 教务页面改版或报错（例如 `id to load is required for loading`）时，手动导入可能读不到当前页；重试或换个时间再试，实在不行走 Word / JSON 导入。
 - WebView 里嵌 iframe 会被 `X-Frame-Options` 拦住，所以教务一律走应用内原生网页打开，不是内嵌小窗。
 - 只在河南理工的账号和自己的机型上验证过，别的学校、别的系统版本不保证。
 
 ## 二次开发
 
-仓库结构：
+### 仓库结构
 
 ```
 手机端原型.html            单文件前端（HTML + CSS + JS，无框架、无构建）
@@ -137,19 +137,54 @@ android/                   Android 壳（Kotlin，WebView + 原生桥）
 android/bridge/            注入到网页的桥接脚本（原生能力 + 成绩抓取）
 hpu-shell/                 Electron 桌面壳（调试和抓取用）
 tools/                     构建、版本号、语法检查、截图脚本
-.github/workflows/         打 tag 自动出 APK
-dist/                      出包留档
+.github/workflows/         CI 出 APK（推 tag 或手动触发）
+dist/                      出包留档（本地，不入库）
 ```
 
-发版三步：
+### 本地出测试包（命令行）
+
+前置工具链：Node 18+、JDK 17、Android SDK（platform 34 / build-tools）、Gradle 8.7；装了 Android Studio 可直接用它自带的 JDK 和 SDK。
+
+1. 项目根目录先把前端打包进安卓 assets（Babel 把 async/await、解构、对象展开降到 chrome49 语法）：
 
 ```bash
-node tools/bump-version.js 1.1.3
 node tools/build-android-assets.js
-git tag -a v1.1.3 -m "v1.1.3" && git push origin master --tags
 ```
 
-推 tag 后 GitHub Actions 会自动构建 release APK，产物在 Actions 页面下载。
+产物在 `android/app/src/main/assets/`（`index.html` + 桥接 JS），这一目录是脚本生成的，不要手改。
+
+2. 进 `android/` 目录编译 debug 包：
+
+```bash
+cd android
+gradle assembleDebug --no-daemon
+```
+
+产物：`android/app/build/outputs/apk/debug/app-debug.apk`。debug 包包名自动加 `.debug` 后缀，可和正式包共存。
+
+### 版本号
+
+版本号两处要对齐，`tools/bump-version.js` 会一起改：
+
+- `android/gradle.properties`：`versionName`（如 1.1.2）、`versionCode`（整数，逐版 +1）
+- `手机端原型.html` 顶部：`APP_VERSION`、`APP_BUILD`（构建日期，设置页和页脚显示）
+
+```bash
+node tools/bump-version.js 1.1.3        # versionCode 自动 +1；也可第二个参数手动指定
+```
+
+### 发版与 CI
+
+- CI 只在两种情况下出包：推送匹配 `v*` 的 tag，或在 Actions 页手动点 Run；**推 master 本身不会触发出包**。
+- 打 tag 并推送后，GitHub Actions 自动编译 debug / release，产物在该次 Actions 的 Artifacts 里下载：
+
+```bash
+git tag -a v1.1.3 -m "v1.1.3"
+git push origin master
+git push origin v1.1.3
+```
+
+- release 签名：把自签 keystore 放到 `android/app/` 下 Gradle 才会启用；密钥文件按 `.gitignore` 排除，不进仓库。
 
 更细的改法、模块职责、抓取口径、发版与排错步骤，见仓库里的 `理工随身册-开发与维护手册.docx`。
 

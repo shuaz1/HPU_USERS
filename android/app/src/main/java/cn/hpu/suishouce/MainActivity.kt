@@ -83,6 +83,14 @@ class MainActivity : Activity() {
     /** 站内页面一律在应用内新开竖屏窗口，不往外跳浏览器 */
     private fun handleUrl(url: String): Boolean {
         if (url.startsWith("file://")) return false
+        // 支付宝 scheme：直接交给系统拉起支付宝，别当网页开
+        if (url.startsWith("alipays://") || url.startsWith("alipayqr://")) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (_: Exception) {
+            }
+            return true
+        }
         if (url.startsWith("mailto:") || url.startsWith("tel:")) {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) { }
             return true

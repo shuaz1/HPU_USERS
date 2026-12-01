@@ -195,16 +195,23 @@
     isShell: true,
     platform: 'android',
 
-    /** 打开统一认证登录，落到教务首页后把 HTML 交回来由页面自己解析课表 */
+    /** 手动导入：打开教务登录页，用户自己进到课程表页，点窗口上的「导入」读当前页回传 */
     loginAndFetchCourses: function () {
-      return call('open', { url: CAS, title: '统一身份认证', mode: 'login', ua: 'desktop' });
+      return call('open', { url: CAS, title: '导入课表', mode: 'course', ua: 'desktop' });
     },
+
+    openCourseBrowser: function () { return this.loginAndFetchCourses(); },
 
     /** 成绩：注入脚本在原页面翻页抓取，结果直接回传 rows */
     grades: function () { return call('grades', {}); },
 
     openInApp: function (url, title) {
       return call('open', { url: url, title: title || '', mode: 'browse' });
+    },
+
+    /** 交给系统打开外部 scheme（alipays:// 这类），装不上对应 App 时 reject */
+    openScheme: function (url, title) {
+      return call('openScheme', { url: url || '', title: title || '' });
     },
 
     freeFilters: function (opts) {
