@@ -1242,7 +1242,7 @@ html[data-theme="ink"]{
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
   // 版本号：改这两行，设置页/页脚/缓存标记一起变
-  const APP_VERSION = '1.1.3';
+  const APP_VERSION = '1.1.4';
   const APP_BUILD = '2026-12-01';
   const AUTHOR = '刷子';
   // 是否跑在桌面 WebView 壳里（壳注入 window.hpu）
@@ -1574,18 +1574,28 @@ html[data-theme="ink"]{
   /* ---------- 课程表 ---------- */
   const ST_TXT = {done:'已结束', now:'进行中', next:'待上课'};
   const ST_CLS = {done:'b-done', now:'b-now', next:'b-next'};
-  let curDay = 1;
+  let curDay = 1;       // 日列表当前选中的天（1-7）
+  let todayDay = 1;     // 今天对应的星期（1-7），随日期刷新
+  let dayPinned = false;   // 用户在列表里手动选过天
   let curWeek = 1;
+  let weekPinned = false;  // 用户手动翻过周，就不再自动跳回本周
   let viewMode = S.viewMode || 'grid';
   S.hidden = S.hidden || [];
 
-  // 当前学期第几周（学期起始 2026-09-03）
-  const CUR_WEEK = Math.max(1, Math.floor((new Date() - new Date(2026,8,3)) / 86400000 / 7) + 1);
-  curWeek = CUR_WEEK;
+  /* 学期口径：起始 2026-09-03（周四），第 1 周从该周周一 2026-08-31 起算，
+     与网格 weekMonday() 完全同一口径，否则会出现「周次比日期少一周」 */
   const SEM_START = new Date(2026, 8, 3);
   const TOTAL_WEEK = 20;   // 学期总周数（校历口径），首页学期尺用
   const SEM_MON = new Date(SEM_START);
   SEM_MON.setDate(SEM_START.getDate() - ((SEM_START.getDay() + 6) % 7));
+  // 今天零点：只用年月日做差，避免时分秒把周次算偏
+  function todayZero(){ const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  // 当前学期第几周：以周一为周界，与 weekMonday() 对齐
+  function calcCurWeek(){
+    return Math.max(1, Math.floor((todayZero() - SEM_MON) / 86400000 / 7) + 1);
+  }
+  let CUR_WEEK = calcCurWeek();   // 每次刷新页面/跨天都会重算，见 syncToday()
+  curWeek = CUR_WEEK;
   function weekMonday(w){ const d = new Date(SEM_MON); d.setDate(SEM_MON.getDate() + (w - 1) * 7); return d; }
   function inWeek(c, w){
     if(c.wrs && c.wrs.length){
@@ -2471,7 +2481,7 @@ html[data-theme="ink"]{
     curDay = day;
     const rows = (S.courses[day] || [])
       .map((c, i) => ({ c, i }))
-      .filter(o => inWeek(o.c, CUR_WEEK));
+      .filter(o => inWeek(o.c, curWeek));   // 按正在查看的那一周过滤，不是死钉本周
     const list = rows.map(o => o.c);
     const box = $('#courseList');
     if(!list.length){
@@ -2479,7 +2489,8 @@ html[data-theme="ink"]{
         这天没有课<br><span style="font-size:10px">去图书馆自习吧</span></div>`;
     } else {
       box.innerHTML = rows.map(({c, i}) => {
-        const st = stOf(c, day);
+        // 只有看本周时才谈得上「正在上 / 已结束」
+        const st = curWeek === CUR_WEEK ? stOf(c, day) : 'next';
         return `
         <div class="course ${st==='now'?'now':''}" data-ci="${i}" data-key="${courseKey(c)}">
           <div class="time"><b>${c.t}</b><span>${c.e}</span></div>
@@ -2493,21 +2504,41 @@ html[data-theme="ink"]{
       }).join('');
     }
     // 空闲教室不再用课表推算：真实结果在教务「公共服务 → 空闲教室」，页面里带完整筛选项
-    $('#courseCount').textContent = `本周 ${Object.values(S.courses).reduce((a, list) => a + list.filter(c => inWeek(c, CUR_WEEK)).length, 0)} 门课`;
+    $('#courseCount').textContent = `本周 ${Object.values(S.courses).reduce((a, list) => a + list.filter(c => inWeek(c, curWeek)).length, 0)} 门课`;
   }
 
   /* 周条 / 日期 */
-  const today = new Date();
-  const isoIdx = (today.getDay() + 6) % 7;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - isoIdx);
   const WEEK_NAME = ['一','二','三','四','五','六','日'];
-  curDay = isoIdx + 1;
+  let today = new Date();
+  let isoIdx = (today.getDay() + 6) % 7;
 
-  $('#daySeg').innerHTML = WEEK_NAME.map((n, i) => {
-    const d2 = new Date(monday); d2.setDate(monday.getDate() + i);
-    return `<button class="${i===isoIdx?'on':''}" data-day="${i+1}"><b>${n}</b><em>${d2.getDate()}</em></button>`;
-  }).join('');
+  // 日期条跟着「正在看的那一周」走，不是永远停在今天这一周
+  function renderDaySeg(){
+    const mon = weekMonday(curWeek);
+    const markDay = curWeek === CUR_WEEK ? (dayPinned ? curDay : todayDay) : curDay;
+    $('#daySeg').innerHTML = WEEK_NAME.map((n, i) => {
+      const d2 = new Date(mon); d2.setDate(mon.getDate() + i);
+      return `<button class="${(i+1)===markDay?'on':''}" data-day="${i+1}"><b>${n}</b><em>${d2.getDate()}</em></button>`;
+    }).join('');
+  }
+
+  /* 跨天自愈：重算今天、当前周次；用户手动翻过周就不强行跳回本周 */
+  function syncToday(){
+    const d = new Date();
+    const newWeek = calcCurWeek();
+    const ni = (d.getDay() + 6) % 7;
+    const changed = newWeek !== CUR_WEEK || ni !== isoIdx || d.getDate() !== today.getDate();
+    CUR_WEEK = newWeek;
+    today = d;
+    isoIdx = ni;
+    todayDay = ni + 1;
+    if(!weekPinned) curWeek = CUR_WEEK;
+    if(!dayPinned) curDay = todayDay;
+    if(changed) renderDaySeg();
+    return changed;
+  }
+  syncToday();
+  renderDaySeg();
 
   function activeCourses(day, w){
     return (S.courses[day] || []).filter(c => inWeek(c, w) && !S.hidden.includes(courseKey(c)));
@@ -2519,7 +2550,7 @@ html[data-theme="ink"]{
     $('#dateText').textContent = `${mon.getMonth()+1}/${mon.getDate()} - ${sun.getMonth()+1}/${sun.getDate()}`;
     $('#gridHead').innerHTML = `<div class="gh"></div>` + WEEK_NAME.map((n, i) => {
       const d = new Date(mon); d.setDate(mon.getDate() + i);
-      const isToday = curWeek === CUR_WEEK && (i + 1) === curDay;
+      const isToday = curWeek === CUR_WEEK && (i + 1) === todayDay;
       return `<div class="gh${isToday?' today':''}"><b>周${n}</b><span>${d.getMonth()+1}/${d.getDate()}</span></div>`;
     }).join('');
     let labels = '';
@@ -2551,7 +2582,7 @@ html[data-theme="ink"]{
     $('#gridWrap').style.display = viewMode === 'grid' ? '' : 'none';
     $('#listWrap').style.display = viewMode === 'list' ? '' : 'none';
   }
-  function renderAll(){ syncView(); if(viewMode === 'grid') renderGrid(); else renderDay(curDay); renderHome(); }
+  function renderAll(){ syncToday(); renderDaySeg(); syncView(); if(viewMode === 'grid') renderGrid(); else renderDay(curDay); renderHome(); }
 
   /* ---------- 冬令 / 夏令作息 ---------- */
   // 学校口径：5 月 1 日–9 月 30 日夏令，10 月 1 日–次年 4 月 30 日冬令
@@ -2766,12 +2797,12 @@ html[data-theme="ink"]{
   $('#daySeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b) return;
     $$('#daySeg button').forEach(x => x.classList.remove('on'));
-    b.classList.add('on'); curDay = Number(b.dataset.day); renderDay(curDay);
+    b.classList.add('on'); curDay = Number(b.dataset.day); dayPinned = true; renderDay(curDay);
   });
 
-  $('#wkPrev').addEventListener('click', () => { curWeek = Math.max(1, curWeek - 1); renderAll(); });
-  $('#wkNext').addEventListener('click', () => { curWeek = Math.min(24, curWeek + 1); renderAll(); });
-  $('#wkToday').addEventListener('click', () => { curWeek = CUR_WEEK; renderAll(); });
+  $('#wkPrev').addEventListener('click', () => { weekPinned = true; curWeek = Math.max(1, curWeek - 1); renderAll(); });
+  $('#wkNext').addEventListener('click', () => { weekPinned = true; curWeek = Math.min(24, curWeek + 1); renderAll(); });
+  $('#wkToday').addEventListener('click', () => { weekPinned = false; syncToday(); curWeek = CUR_WEEK; renderAll(); });
   $('#vtGrid').addEventListener('click', () => { viewMode = 'grid'; S.viewMode = 'grid'; persist(); renderAll(); });
   $('#vtList').addEventListener('click', () => { viewMode = 'list'; S.viewMode = 'list'; persist(); renderAll(); });
   $$('#seasonSeg button').forEach(b => b.addEventListener('click', () => {
@@ -2781,6 +2812,12 @@ html[data-theme="ink"]{
   $('#ttAddCourse').addEventListener('click', () => openCourseEditor(null));
 
   renderAll();
+
+  /* 跨天/跨周自愈：页面常驻后台也可以跟上日期，不必杀进程重开 */
+  setInterval(() => { if(syncToday()) renderAll(); }, 60000);
+  ['visibilitychange', 'focus', 'pageshow'].forEach(ev => {
+    document.addEventListener(ev, () => { if(!document.hidden) renderAll(); });
+  });
 
   // 添加课程
   $('#fab').addEventListener('click', () => {
@@ -2808,6 +2845,7 @@ html[data-theme="ink"]{
       S.courses[day].sort((a,b)=>a.t.localeCompare(b.t));
       closeSheet();
       $$('#daySeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.day)===day));
+      dayPinned = true;
       renderDay(day);
       persist();
       toast('已添加到课表');
