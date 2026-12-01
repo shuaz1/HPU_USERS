@@ -911,16 +911,35 @@ ipcMain.handle('hpu:sj-timetable', () => new Promise((resolve) => {
   setTimeout(() => finish({ ok: false, reason: '教学平台登录超时，请重试' }), 6 * 60 * 1000);
 }));
 
-/* ---------------- 教学平台实验课列表（sj.hpu.edu.cn/TEACH/#/.../result/result） ----------------
-   用户要的「实验课」在这张表里（课程 / 项目 / 上课时间 / 上课地点 / 指导教师 / 类型 / 座位号）。
-   登录态和上面的 sj 总课表共用 PARTITION；进到列表页后注入与安卓同一份 lab-scraper.js，
-   脚本自己翻页，抓完把 JSON 交给这里的 HpuPage 桩。 */
-const LAB_URL = 'http://sj.hpu.edu.cn/TEACH/#/6001/modules/teach/stu/result/result';
+/* ---------------- 教学平台实验课列表（sj.hpu.edu.cn 实验教学 → 实验课表） ----------------
+   注意页面顺序：统一认证 → 门户首页（各系统模块入口）→ 点「实验教学」→ 左侧菜单「实验课表」，
+   表格才出来。所以这里不硬跳 URL，而是“看到表才注入”：不管用户是自动点进去还是手动点进去，
+   只要当前页面出现含「上课时间 / 上课地点」的表格，就注入与安卓同一份 lab-scraper.js。 */
 const LAB_SCRAPER = (() => {
   try {
     return fs.readFileSync(path.join(__dirname, '..', 'android', 'bridge', 'lab-scraper.js'), 'utf8');
   } catch (e) { return ''; }
 })();
+
+// 左侧菜单点「实验课表」
+const LAB_MENU = `(() => {
+  const vis = (n) => n && n.offsetParent !== null;
+  const nodes = Array.from(document.querySelectorAll('a,button,li,div,span'));
+  const hit = nodes.find(n => vis(n) && (n.textContent || '').trim() === '实验课表')
+    || nodes.find(n => vis(n) && /实验课表/.test((n.textContent || '').trim()) && (n.textContent || '').trim().length <= 8);
+  if (hit) { hit.click(); return 'clicked'; }
+  return 'none';
+})()`;
+
+// 当前页有没有实验课表（返回行数，0 表示还没有）
+const LAB_HAS_TABLE = `(() => {
+  const ts = Array.prototype.slice.call(document.querySelectorAll('table'));
+  for (let i = 0; i < ts.length; i++) {
+    const t = ts[i].textContent || '';
+    if (/上课时间/.test(t) && /(上课地点|指导教师)/.test(t)) return ts[i].rows.length;
+  }
+  return 0;
+})()`;
 
 ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
   if (!LAB_SCRAPER) { resolve({ ok: false, reason: '缺少 lab-scraper.js，仓库不完整' }); return; }
@@ -944,10 +963,11 @@ ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
 
   let settled = false;
   let timer = null;
-  let clickedExp = false;
-  let wentLab = false;
+  let expTries = 0;           // 点「实验教学」的次数上限（每次换页重置）
+  let menuTries = 0;          // 点左侧「实验课表」的次数上限
   let running = false;
   let startedAt = 0;
+  let pageToken = 0;          // 每次换页 +1：换页后注入的脚本会随文档一起消失，必须重来
 
   const finish = (p) => {
     if (settled) return;
@@ -957,15 +977,27 @@ ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
     resolve(p);
   };
 
+  const saveDebug = async (tag) => {
+    try {
+      const html = await win.webContents.executeJavaScript('document.documentElement.outerHTML', true);
+      const dir = path.join(__dirname, 'debug');
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      fs.writeFileSync(path.join(dir, `lab-${tag}-${stamp}.html`), html, 'utf8');
+      navLog('lab-debug', `lab-${tag}-${stamp}.html`);
+    } catch (e) { /* 忽略 */ }
+  };
+
   const startScraper = async () => {
     running = true;
     startedAt = Date.now();
+    const token = pageToken;
     try {
       // 页面里本来没有 HpuPage（那是安卓桥），这里补一个桩接住脚本的结果
       await win.webContents.executeJavaScript(
         'window.HpuPage={pageDone:function(j){window.__labResult=j;}};window.__labResult="";window.__hpuLabRunning=false;', true);
       await win.webContents.executeJavaScript(LAB_SCRAPER, true);
-      navLog('lab-inject', 'ok');
+      navLog('lab-inject', `ok token=${token} rows=${await win.webContents.executeJavaScript(LAB_HAS_TABLE, true).catch(() => 0)}`);
     } catch (e) {
       running = false;
       navLog('lab-inject-err', String((e && e.message) || e));
@@ -983,21 +1015,30 @@ ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
         return;
       }
 
-      if (/sj\.hpu\.edu\.cn\/hpu/i.test(url)) {
-        win.setTitle(clickedExp ? '正在进入实验教学…' : '已登录，正在进入实验教学…');
-        if (!clickedExp) {
-          clickedExp = true;
-          const r = await win.webContents.executeJavaScript(CLICK_EXP, true).catch(() => null);
-          if (r && r.href) win.loadURL(r.href);
-        }
-        return;
-      }
-
-      if (/sj\.hpu\.edu\.cn\/TEACH/i.test(url)) {
-        if (!wentLab) {
-          wentLab = true;
-          win.setTitle('正在打开实验课列表…');
-          win.loadURL(LAB_URL);
+      if (/sj\.hpu\.edu\.cn/i.test(url)) {
+        const rows = await win.webContents.executeJavaScript(LAB_HAS_TABLE, true).catch(() => 0);
+        if (!rows) {
+          // 还没到实验课表：先点「实验教学」（门户卡片 / 左侧菜单），再点左侧「实验课表」
+          if (expTries < 2) {
+            expTries++;
+            const r = await win.webContents.executeJavaScript(CLICK_EXP, true).catch(() => null);
+            navLog('lab-exp', JSON.stringify(r || null));
+            if (r && r.href) {
+              try {
+                const abs = new URL(r.href, url).href;
+                if (/sj\.hpu\.edu\.cn|file:/i.test(abs)) { win.loadURL(abs); return; }
+              } catch (e) { /* 忽略 */ }
+            }
+            await sleep(1200);
+          }
+          if (menuTries < 3) {
+            menuTries++;
+            const c = await win.webContents.executeJavaScript(LAB_MENU, true).catch(() => 'none');
+            navLog('lab-menu', String(c));
+            await sleep(1500);
+          }
+          win.setTitle('请点「实验教学」→ 左侧「实验课表」，表格出来会自动抓取');
+          if (running) { running = false; startedAt = 0; }
           return;
         }
         if (!running) {
@@ -1008,17 +1049,21 @@ ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
         if (raw) {
           try {
             const data = JSON.parse(raw);
-            if (data && data.ok) {
-              navLog('lab-ok', `rows=${(data.rows || []).length} pages=${data.pages}`);
-              finish({ ok: true, rows: data.rows || [], count: data.count || 0, pages: data.pages || 1, total: data.total || 0, stop: data.stop || '', url: data.url || url });
+            if (data && data.ok && data.rows && data.rows.length) {
+              navLog('lab-ok', `rows=${data.rows.length} pages=${data.pages} total=${data.total} stop=${data.stop}`);
+              finish({ ok: true, rows: data.rows, count: data.count || data.rows.length, pages: data.pages || 1, total: data.total || 0, stop: data.stop || '', url: data.url || url });
             } else {
-              finish({ ok: false, reason: (data && data.reason) || '没读到实验课' });
+              await saveDebug('empty');
+              finish({ ok: false, reason: (data && data.reason) || '实验课表是空的（可能没搜出结果）' });
             }
             return;
           } catch (e) { /* 还没写完，继续等 */ }
         }
-        if (running && startedAt && Date.now() - startedAt > 90000) {
-          finish({ ok: false, reason: '抓取超时：列表没读出来，可能还停在登录页或页面结构变了' });
+        // 脚本随换页消失 / 卡住：超时后允许重来一次
+        if (running && startedAt && Date.now() - startedAt > 40000) {
+          navLog('lab-retry', '结果没回来，重新注入');
+          running = false;
+          startedAt = 0;
         }
         return;
       }
@@ -1029,8 +1074,23 @@ ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
     }
   };
 
-  win.webContents.on('did-navigate', (_e, url) => navLog('lab-nav', url));
-  win.webContents.on('did-navigate-in-page', (_e, url) => navLog('lab-nav-in-page', url));
+  // 换文档：之前的注入脚本已经随旧页面消失，必须允许重新注入
+  const onNav = (url) => {
+    navLog('lab-nav', url);
+    pageToken++;
+    expTries = 0;
+    menuTries = 0;
+    running = false;
+    startedAt = 0;
+  };
+  // 站内路由切换（同文档）：只重置点击计数，不打断正在跑的脚本
+  const onNavInPage = (url) => {
+    navLog('lab-nav-in-page', url);
+    expTries = 0;
+    menuTries = 0;
+  };
+  win.webContents.on('did-navigate', (_e, url) => onNav(url));
+  win.webContents.on('did-navigate-in-page', (_e, url) => onNavInPage(url));
   win.on('closed', () => { if (!settled) { settled = true; if (timer) clearInterval(timer); resolve({ ok: false, reason: '已取消' }); } });
 
   timer = setInterval(poll, 1500);
