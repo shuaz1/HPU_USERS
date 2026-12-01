@@ -93,6 +93,17 @@ class HpuBridge(private val act: MainActivity) {
                 }
             }
 
+            // 抓实验课：打开 sj.hpu.edu.cn 的实验课列表，用户登录后点壳上的「抓取」
+            "lab" -> act.runOnUiThread {
+                synchronized(this) { captureId = cbId }
+                try {
+                    WebPageActivity.start(act, WebPageActivity.LAB_URL, "同步实验课", "lab", "desktop", "")
+                } catch (e: Exception) {
+                    synchronized(this) { captureId = null }
+                    reply(cbId, false, JSONObject().put("message", e.message ?: "打不开实验课页面").toString())
+                }
+            }
+
             "session" -> Thread { reply(cbId, true, sessionJson()) }.start()
 
             // 外部 scheme（alipays:// 这类）：交给系统拉起对应 App，拉不起来就回 false

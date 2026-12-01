@@ -205,6 +205,9 @@
     /** 成绩：注入脚本在原页面翻页抓取，结果直接回传 rows */
     grades: function () { return call('grades', {}); },
 
+    /** 实验课：打开学校实验课列表页，用户登录后点壳上的「抓取」，脚本自动翻页回传 rows */
+    labCourses: function () { return call('lab', {}); },
+
     openInApp: function (url, title) {
       return call('open', { url: url, title: title || '', mode: 'browse' });
     },

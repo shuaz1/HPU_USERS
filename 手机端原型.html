@@ -405,6 +405,13 @@ body{
 .b-done{background:rgba(111,147,168,.12);color:var(--dim);border:1px solid rgba(111,147,168,.2)}
 .b-next{background:rgba(var(--blue-rgb), 0.12);color:var(--blue);border:1px solid rgba(var(--blue-rgb), 0.28)}
 .b-warn{background:rgba(var(--gold-rgb), 0.12);color:var(--gold);border:1px solid rgba(var(--gold-rgb), 0.3)}
+.b-lab{background:rgba(169,138,255,.14);color:#a98aff;border:1px solid rgba(169,138,255,.38)}
+/* 实验课：虚线描边 + 右上角「验」，和普通课区分开，扫一眼就知道这格是实验 */
+.gcourse.lab{border-style:dashed}
+.gcourse.lab .gmk{font-size:9px;color:#a98aff;opacity:.95}
+.preview-row .pn .pvt{display:inline-block;font-size:9px;padding:1px 5px;margin-left:5px;border-radius:5px;background:rgba(169,138,255,.16);color:#a98aff;vertical-align:middle}
+.preview-row .pn .pvsub{display:block;font-style:normal;font-size:9.5px;color:var(--dim);margin-top:2px}
+.hdrow .n .hdtag{display:inline-block;font-size:9px;padding:1px 5px;margin-left:5px;border-radius:5px;background:rgba(169,138,255,.18);color:#c3b0ff;vertical-align:middle}
 .course.now .bar{background:var(--cyan);box-shadow:0 0 10px rgba(var(--cyan-rgb), 0.7)}
 
 .gpa-row{display:flex;align-items:center;gap:18px}
@@ -839,6 +846,7 @@ html[data-theme="ink"]{
         </div>
         <div id="homeDayList" class="hdlist"></div>
         <button class="btn mint" id="homeImport">导入课表</button>
+        <button class="btn ghost" id="homeLab" style="margin-top:8px">同步实验课</button>
       </div>
 
       <div class="termbar" id="homeTermBar">
@@ -924,6 +932,8 @@ html[data-theme="ink"]{
       <button class="btn solid" id="importCourse" style="margin-top:4px">导入课表</button>
       <div class="notice" style="text-align:center">本地解析：Word(.docx) / JSON；也可在教务页面登录后手动导入，导入后写入本机缓存</div>
       <button class="btn ghost" id="openJw1">统一认证登录 · 手动导入课表</button>
+      <button class="btn ghost" id="ttLab" style="margin-top:8px">同步实验课（统一认证）</button>
+      <div class="notice" style="text-align:center">实验课从 sj.hpu.edu.cn 的实验课列表抓，单独一层存：总课表重导不会冲掉它</div>
     </section>
 
     <!-- ============ 成绩 ============ -->
@@ -2496,8 +2506,9 @@ html[data-theme="ink"]{
           <div class="time"><b>${c.t}</b><span>${c.e}</span></div>
           <div class="bar"></div>
           <div class="info">
-            <h3>${c.n}<span class="badge ${ST_CLS[st]}">${ST_TXT[st]}</span></h3>
+            <h3>${c.n}${c.kind === 'lab' ? '<span class="badge b-lab">实验</span>' : ''}<span class="badge ${ST_CLS[st]}">${ST_TXT[st]}</span></h3>
             <p><span>${c.r}</span><span>${c.y}</span></p>
+            ${c.sub ? `<p class="meta2"><span>${c.sub}</span></p>` : ''}
             <p class="meta2"><span>${periodLabel(c)}</span><span>${weekLabel(c)}</span>${c.code ? `<span class="code">${c.code}</span>` : ''}</p>
           </div>
         </div>`;
@@ -2564,8 +2575,8 @@ html[data-theme="ink"]{
       const blocks = slots.map((o, idx) => {
         const [col, bg] = colorOf(o.c.n);
         const top = (o.p1 - 1) * 35, h = (o.p2 - o.p1 + 1) * 32 + (o.p2 - o.p1) * 3 - 4;
-        const mk = o.c.wt === 'odd' ? '单' : o.c.wt === 'even' ? '双' : '';
-        return `<div class="gcourse ${o.coll ? (o.side===0?'l':'r') + ' collide' : ''}" data-key="${courseKey(o.c)}"
+        const mk = o.c.kind === 'lab' ? '验' : (o.c.wt === 'odd' ? '单' : o.c.wt === 'even' ? '双' : '');
+        return `<div class="gcourse ${o.c.kind === 'lab' ? 'lab ' : ''}${o.coll ? (o.c.side===0?'l':'r') + ' collide' : ''}" data-key="${courseKey(o.c)}"
           style="top:${top}px;height:${h}px;border-color:${col};background:${bg};color:${col}">
           <div class="gn" style="-webkit-line-clamp:${h >= 108 ? 3 : (h >= 56 ? 2 : 1)};font-size:${o.c.n.length > 8 ? 9 : 10}px">${o.c.n}</div>${h >= 96 ? `<div class="gr">${o.c.r || ''}</div>` : ''}${h >= 120 ? `<div class="gt">${o.c.t}-${o.c.e}</div>` : ''}${h >= 150 && o.c.y ? `<div class="gy">${o.c.y}</div>` : ''}${mk ? `<span class="gmk">${mk}</span>` : ''}</div>`;
       }).join('');
@@ -2701,8 +2712,8 @@ html[data-theme="ink"]{
         S.courses[hit.day] = (S.courses[hit.day] || []).filter(x => x !== c);
         S.hidden = S.hidden.filter(k => k !== courseKey(c));
       } else if(S.demo){
-        // 手动添加第一门真课时，把内置示例课表清掉，避免又叠在一起
-        S.courses = {};
+        // 手动添加第一门真课时，把内置示例课表清掉，避免又叠在一起（实验课不动）
+        stripCourses(true);
         S.demo = false;
         S.hidden = [];
       }
@@ -2731,12 +2742,15 @@ html[data-theme="ink"]{
     const {day, c} = hit;
     const hidden = S.hidden.includes(courseKey(c));
     openSheet(`
-      <h3>${c.n}</h3>
+      <h3>${c.n}${c.kind === 'lab' ? '<span class="badge b-lab">实验</span>' : ''}</h3>
       <div class="ord">
+        ${c.sub ? `<div class="row"><span>所属课程</span><b>${c.sub}</b></div>` : ''}
         <div class="row"><span>时间</span><b>${c.t} — ${c.e}（${periodLabel(c)}）</b></div>
         <div class="row"><span>教室</span><b>${c.r}</b></div>
         <div class="row"><span>教师</span><b>${c.y}</b></div>
         <div class="row"><span>周次</span><b>${weekLabel(c)}</b></div>
+        ${c.ltype ? `<div class="row"><span>类型</span><b>${c.ltype}</b></div>` : ''}
+        ${c.seat ? `<div class="row"><span>座位号</span><b>${c.seat}</b></div>` : ''}
         ${c.code ? `<div class="row"><span>课程代码</span><b>${c.code}</b></div>` : ''}
         <div class="row"><span>状态</span><b>${ST_TXT[stOf(c, day)]}</b></div>
       </div>
@@ -3309,6 +3323,8 @@ html[data-theme="ink"]{
       t:c.t, e:c.e, n:(c.n||'').trim(), r:c.r||'待定', y:c.y||'待定',
       code:c.code||'', day, p1, p2,
       wrs:c.wrs||null, ww:c.ww||null, wt:c.wt||'all',
+      kind:c.kind === 'lab' ? 'lab' : '',
+      sub:c.sub || '', seat:c.seat || '', ltype:c.ltype || '',
       raw:c.raw||'', st:'next'
     };
   }
@@ -3317,9 +3333,9 @@ html[data-theme="ink"]{
   function applyCourses(list){
     if(!list || !list.length){ toast('没解析出课程'); return 0; }
     const norm = list.map(normalizeCourse);
-    // 首次真实导入：先清掉内置的示例课表，否则会跟真课表叠在同一个格子里
+    // 首次真实导入：先清掉内置的示例课表，否则会跟真课表叠在同一个格子里（实验课保留）
     if(S.demo){
-      S.courses = {};
+      stripCourses(true);
       S.demo = false;
       S.hidden = [];
     }
@@ -3361,9 +3377,31 @@ html[data-theme="ink"]{
   }
 
   /* 导入预览：门数 / 按天分布 / 缺字段 / 撞课清单，确认后再写入 */
+  /* 课表层：普通课程和实验课分开清理
+     - stripCourses(true)：只留实验课，普通课程清空（导入总课表时用）
+     - clearLabCourses()：只清实验课，总课表不动（同步实验课时用） */
+  function stripCourses(keepLab){
+    Object.keys(S.courses).forEach(d => {
+      S.courses[d] = (S.courses[d] || []).filter(c => keepLab && c.kind === 'lab');
+    });
+    const alive = new Set();
+    Object.keys(S.courses).forEach(d => (S.courses[d] || []).forEach(c => alive.add(courseKey(c))));
+    S.hidden = S.hidden.filter(k => alive.has(k));
+  }
+  function clearLabCourses(){
+    Object.keys(S.courses).forEach(d => {
+      S.courses[d] = (S.courses[d] || []).filter(c => c.kind !== 'lab');
+    });
+    const alive = new Set();
+    Object.keys(S.courses).forEach(d => (S.courses[d] || []).forEach(c => alive.add(courseKey(c))));
+    S.hidden = S.hidden.filter(k => alive.has(k));
+  }
+
   function previewCourses(list, opts){
     if(!list || !list.length){ toast('没有解析出课程，检查一下文件'); return; }
     const replace = !!(opts && opts.replace);
+    const lab = !!(opts && opts.lab);
+    const note = (opts && opts.note) || '';
     const norm = list.map(normalizeCourse);
     const warns = [];
     norm.forEach(c => {
@@ -3388,28 +3426,32 @@ html[data-theme="ink"]{
     const eve = norm.filter(c => c.p1 >= 10).length;
     const bad = norm.filter(c => !c.t || !c.e || !(c.p1 >= 1)).map(c => c.n);
     openSheet(`
-      <h3>导入预览（${norm.length} 门）</h3>
-      ${replace ? '<div class="notice" style="color:var(--gold)">本次是完整总课表（含实验课）：确认后会<b>清空当前课表</b>，整体覆盖</div>' : ''}
+      <h3>${lab ? '实验课预览（' + norm.length + ' 节）' : '导入预览（' + norm.length + ' 门）'}</h3>
+      ${lab
+        ? '<div class="notice">实验课是独立一层：确认后<b>只替换「实验课」</b>，已有的总课表不受影响</div>'
+        : (replace ? '<div class="notice" style="color:var(--gold)">本次是完整总课表：确认后会<b>清空普通课程</b>并整体覆盖，<b>已导入的实验课会保留</b></div>' : '')}
       <div class="notice">${daySummary}</div>
+      ${note ? `<div class="notice">抓取：${note}</div>` : ''}
       <div class="notice">抓取自检：覆盖第 ${minP}-${maxP} 节 · 晚间（10-11 节）${eve} 门${bad.length?` · <span style="color:var(--gold)">时间未识别：${bad.join('、')}</span>`:' · 时间全部识别'}</div>
       ${warns.length ? `<div class="notice" style="color:var(--gold)">待补全：<br>${warns.map(w=>'· '+w).join('<br>')}</div>` : ''}
-      ${coll.length ? `<div class="notice" style="color:var(--gold)">同时段撞课（按周次区分）：<br>${coll.map(w=>'· '+w).join('<br>')}</div>` : ''}
+      ${coll.length ? `<div class="notice" style="color:var(--gold)">同时段撞格（按周次区分）：<br>${coll.map(w=>'· '+w).join('<br>')}</div>` : ''}
       <div style="margin-top:12px">
         ${norm.map(c => `
           <div class="preview-row">
-            <div class="pn">${c.n}<span>${c.r} · ${c.y} · ${weekLabel(c)}</span></div>
+            <div class="pn">${c.n}${c.kind === 'lab' ? '<span class="pvt">实验</span>' : ''}${c.sub ? `<i class="pvsub">${c.sub}</i>` : ''}<span>${c.r} · ${c.y} · ${weekLabel(c)}</span></div>
             <div class="ps">${c.t}<br>${periodLabel(c)}</div>
           </div>`).join('')}
       </div>
       <div class="btn-row">
         <button class="btn ghost" id="pvCancel">取消</button>
-        <button class="btn solid" id="pvOk">${replace ? '清空并覆盖' : '确认导入'}</button>
+        <button class="btn solid" id="pvOk">${lab ? '替换实验课' : (replace ? '清空并覆盖' : '确认导入')}</button>
       </div>
     `);
     $('#pvCancel').addEventListener('click', closeSheet);
     $('#pvOk').addEventListener('click', () => {
+      if(lab) clearLabCourses();
       if(replace){
-        S.courses = {};
+        stripCourses(true);   // 只清普通课程，实验课留着
         S.demo = false;
         S.hidden = [];
       }
@@ -3483,21 +3525,94 @@ html[data-theme="ink"]{
     rd.readAsText(f);
   });
 
+  /* ---------- 实验课同步（sj.hpu.edu.cn 统一认证 → 列表翻页抓取） ---------- */
+  /* 上课时间样例：「第7周, 星期4, 6-7节」「第13周, 星期5, 6-7节」 */
+  function parseLabTime(s){
+    const raw = String(s || '').replace(/[，、]/g, ',');
+    let wrs = null;
+    const rng = raw.match(/(\d{1,2})\s*(?:[-—~]|至)\s*(\d{1,2})\s*周/);
+    if(rng){
+      wrs = [[Number(rng[1]), Number(rng[2])]];
+    } else {
+      const found = [];
+      raw.replace(/第?\s*(\d{1,2})\s*周/g, (m, n) => { found.push([Number(n), Number(n)]); return m; });
+      if(found.length) wrs = found;
+    }
+    const dm = raw.match(/(?:星期|周)\s*([一二三四五六日天1-7])/);
+    const day = dm ? (DAY_MAP[dm[1]] || Number(dm[1]) || 0) : 0;
+    const pm = raw.match(/(\d{1,2})\s*[-—~至]\s*(\d{1,2})\s*节/) || raw.match(/第\s*(\d{1,2})\s*节/);
+    let p1 = 0, p2 = 0;
+    if(pm){ p1 = Number(pm[1]); p2 = pm[2] ? Number(pm[2]) : p1; }
+    return { wrs, day, p1, p2 };
+  }
+
+  /* 一条实验课 → 课表条目（kind:'lab' 标记，和总课表分开存） */
+  function labToCourse(row){
+    const name = (row['课程'] || '').trim();
+    const project = (row['项目'] || '').trim();
+    const time = row['上课时间'] || '';
+    const p = parseLabTime(time);
+    if(!p.wrs || !p.day || !p.p1 || p.p1 > 11) return null;
+    const p2 = Math.min(11, Math.max(p.p1, p.p2 || p.p1));
+    return {
+      n: project || name,
+      sub: project ? name : '',
+      r: (row['上课地点'] || '').trim() || '待定',
+      y: (row['指导教师'] || '').trim() || '待定',
+      day: p.day, p1: p.p1, p2,
+      t: PT[p.p1][0], e: PT[p2][1],
+      wrs: p.wrs, ww: null, wt: 'all',
+      kind: 'lab',
+      ltype: (row['类型'] || '').trim(),
+      seat: (row['座位号'] || '').trim(),
+      raw: time, st: 'next'
+    };
+  }
+
+  async function syncLab(){
+    if(!IN_SHELL || !window.hpu || !window.hpu.labCourses){
+      toast('实验课同步要用安卓 App：网页预览打不开学校认证页');
+      return;
+    }
+    toast('正在打开实验课页面，登录并进到列表后点右上「抓取」…');
+    try{
+      const r = await window.hpu.labCourses();
+      if(!r || r.ok === false){ toast((r && r.reason) || '没有读到实验课'); return; }
+      const rows = (r.rows || []);
+      if(!rows.length){ toast('实验课列表是空的，确认已登录并停在列表页'); return; }
+      const list = rows.map(labToCourse);
+      const good = list.filter(Boolean);
+      const skip = list.length - good.length;
+      if(!good.length){ toast('实验课的上课时间没解析出来，页面格式可能变了'); return; }
+      if(skip) toast(`${skip} 条时间没认出，已跳过`);
+      const extra = [];
+      if(r.pages > 1) extra.push(`翻了 ${r.pages} 页`);
+      if(r.total && r.total !== rows.length) extra.push(`页面共 ${r.total} 条，抓到 ${rows.length} 条`);
+      previewCourses(good, { lab: true, note: extra.join(' · ') });
+    }catch(e){
+      toast('实验课同步失败：' + (e && e.message ? e.message : e));
+    }
+  }
+
   /* ---------- 课表导入：Word / JSON / 教务登录 ---------- */
   function openCourseImport(){
     openSheet(`
       <h3>导入课表</h3>
 
-      <div class="notice">推荐：把教务课表转成 Word 文件导入（步骤见下方）</div>
+      <div class="notice">取课表三条路，推荐顺序：<b>① Word 文件</b> → <b>② 教务系统登录</b> → <b>③ JSON</b></div>
       <button class="btn solid" id="pickDoc">导入课表 Word（.docx）</button>
       <input type="file" id="docFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none">
-
-      <button class="btn ghost" id="pickJson" style="margin-top:10px">导入课表 JSON</button>
-      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
 
       <div class="notice" style="margin-top:14px">或在教务页面手动导入：登录后进入「课程与成绩 → 课程表」，再点窗口上的「导入」</div>
       <button class="btn ghost" id="inAppLogin">① 打开教务页面</button>
       <div class="notice" id="jwStatus">进到课表页后点窗口上的「导入」…</div>
+
+      <button class="btn ghost" id="pickJson" style="margin-top:10px">导入课表 JSON</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+
+      <div class="notice" style="margin-top:16px">实验课（单独一层，和总课表分开存）</div>
+      <button class="btn mint" id="labFromSheet">同步实验课（统一认证）</button>
+      <div class="notice">登录 sj.hpu.edu.cn 后进到实验课列表，点窗口上的「抓取」，脚本自己翻到最后一页；确认后<b>只替换实验课</b>，总课表不动。以后重导总课表也不会冲掉实验课。</div>
 
       <div class="notice" style="margin-top:16px">Word 课表怎么取（分步）</div>
       <div style="font-size:12px;line-height:2;color:var(--text)">
@@ -3539,6 +3654,11 @@ html[data-theme="ink"]{
     $('#inAppLogin').addEventListener('click', () => {
       closeSheet();
       openLogin();
+    });
+
+    $('#labFromSheet').addEventListener('click', () => {
+      closeSheet();
+      syncLab();
     });
   }
 
@@ -3810,6 +3930,7 @@ html[data-theme="ink"]{
   }));
   $('#gradesBack').addEventListener('click', () => goTab(gradeFrom));
   $('#importCourse')?.addEventListener('click', () => openSyncSheet('course'));
+  $('#ttLab')?.addEventListener('click', () => syncLab());
 
   /* ---------- 我的 ---------- */
   let todoEditing = false;
@@ -4029,14 +4150,16 @@ html[data-theme="ink"]{
         const st = stOf(c, todayIdx);
         return `<div class="hdrow ${st === 'now' ? 'now' : ''}" data-key="${courseKey(c)}">
           <span class="t">${c.t}<i>${c.e}</i></span>
-          <span class="n">${c.n}<em>${c.r} · ${c.y}${c.wrs && c.wrs.length === 1 && c.wrs[0][0] === c.wrs[0][1] ? ' · 仅本周' : ''}</em></span>
+          <span class="n">${c.n}${c.kind === 'lab' ? '<span class="hdtag">实验</span>' : ''}<em>${c.sub ? c.sub + ' · ' : ''}${c.r} · ${c.y}${c.wrs && c.wrs.length === 1 && c.wrs[0][0] === c.wrs[0][1] ? ' · 仅本周' : ''}</em></span>
           <span class="st">${st === 'now' ? '正在上' : (st === 'done' ? '已结束' : '')}</span>
         </div>`;
       }).join('');
       $('#homeImport').style.display = 'none';
+      $('#homeLab').style.display = 'none';
     }else{
       box.innerHTML = `<div class="hdempty">${S.demo ? '还没导入课表：登录后课表会自动取回来，也可以手动添加。' : '今天没有课，翻到别的周看看吧。'}</div>`;
       $('#homeImport').style.display = '';
+      $('#homeLab').style.display = '';
     }
   }
   $('#homeDayList').addEventListener('click', e => {
@@ -4060,7 +4183,8 @@ html[data-theme="ink"]{
       renderTodos(); persist(); closeSheet(); toast('已记下');
     });
   }
-  $('#homeImport').addEventListener('click', openLogin);
+  $('#homeImport').addEventListener('click', () => openCourseImport());
+  $('#homeLab').addEventListener('click', () => syncLab());
   $('#todoWrite').addEventListener('click', openTodoSheet);
 
   /* ---------- 统一身份认证 ---------- */

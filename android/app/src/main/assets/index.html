@@ -404,6 +404,13 @@ body{
 .b-done{background:rgba(111,147,168,.12);color:var(--dim);border:1px solid rgba(111,147,168,.2)}
 .b-next{background:rgba(var(--blue-rgb), 0.12);color:var(--blue);border:1px solid rgba(var(--blue-rgb), 0.28)}
 .b-warn{background:rgba(var(--gold-rgb), 0.12);color:var(--gold);border:1px solid rgba(var(--gold-rgb), 0.3)}
+.b-lab{background:rgba(169,138,255,.14);color:#a98aff;border:1px solid rgba(169,138,255,.38)}
+/* 实验课：虚线描边 + 右上角「验」，和普通课区分开，扫一眼就知道这格是实验 */
+.gcourse.lab{border-style:dashed}
+.gcourse.lab .gmk{font-size:9px;color:#a98aff;opacity:.95}
+.preview-row .pn .pvt{display:inline-block;font-size:9px;padding:1px 5px;margin-left:5px;border-radius:5px;background:rgba(169,138,255,.16);color:#a98aff;vertical-align:middle}
+.preview-row .pn .pvsub{display:block;font-style:normal;font-size:9.5px;color:var(--dim);margin-top:2px}
+.hdrow .n .hdtag{display:inline-block;font-size:9px;padding:1px 5px;margin-left:5px;border-radius:5px;background:rgba(169,138,255,.18);color:#c3b0ff;vertical-align:middle}
 .course.now .bar{background:var(--cyan);box-shadow:0 0 10px rgba(var(--cyan-rgb), 0.7)}
 
 .gpa-row{display:flex;align-items:center;gap:18px}
@@ -838,6 +845,7 @@ html[data-theme="ink"]{
         </div>
         <div id="homeDayList" class="hdlist"></div>
         <button class="btn mint" id="homeImport">导入课表</button>
+        <button class="btn ghost" id="homeLab" style="margin-top:8px">同步实验课</button>
       </div>
 
       <div class="termbar" id="homeTermBar">
@@ -923,6 +931,8 @@ html[data-theme="ink"]{
       <button class="btn solid" id="importCourse" style="margin-top:4px">导入课表</button>
       <div class="notice" style="text-align:center">本地解析：Word(.docx) / JSON；也可在教务页面登录后手动导入，导入后写入本机缓存</div>
       <button class="btn ghost" id="openJw1">统一认证登录 · 手动导入课表</button>
+      <button class="btn ghost" id="ttLab" style="margin-top:8px">同步实验课（统一认证）</button>
+      <div class="notice" style="text-align:center">实验课从 sj.hpu.edu.cn 的实验课列表抓，单独一层存：总课表重导不会冲掉它</div>
     </section>
 
     <!-- ============ 成绩 ============ -->
@@ -1250,11 +1260,11 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
 function _iterableToArrayLimit(r, t) { var e = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r; if (null != e) { var l, n, i, a, u = [], o = !0, f = !1; try { if (i = (e = e.call(r)).next, 0 === t) { if (Object(e) !== e) return; o = !1; } else for (; !(o = (l = i.call(e)).done) && (u.push(l.value), u.length !== t); o = !0); } catch (r) { f = !0, n = r; } finally { try { if (!o && null != e.return && (a = e.return(), Object(a) !== a)) return; } finally { if (f) throw n; } } return u; } }
 function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
 function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
-(_$ => {
+((_$, _$2) => {
   var $ = s => document.querySelector(s);
   var $$ = s => Array.from(document.querySelectorAll(s));
   // 版本号：改这两行，设置页/页脚/缓存标记一起变
-  var APP_VERSION = '1.1.3';
+  var APP_VERSION = '1.1.4';
   var APP_BUILD = '2026-12-01';
   var AUTHOR = '刷子';
   // 是否跑在桌面 WebView 壳里（壳注入 window.hpu）
@@ -1863,18 +1873,31 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     now: 'b-now',
     next: 'b-next'
   };
-  var curDay = 1;
+  var curDay = 1; // 日列表当前选中的天（1-7）
+  var todayDay = 1; // 今天对应的星期（1-7），随日期刷新
+  var dayPinned = false; // 用户在列表里手动选过天
   var curWeek = 1;
+  var weekPinned = false; // 用户手动翻过周，就不再自动跳回本周
   var viewMode = S.viewMode || 'grid';
   S.hidden = S.hidden || [];
 
-  // 当前学期第几周（学期起始 2026-09-03）
-  var CUR_WEEK = Math.max(1, Math.floor((new Date() - new Date(2026, 8, 3)) / 86400000 / 7) + 1);
-  curWeek = CUR_WEEK;
+  /* 学期口径：起始 2026-09-03（周四），第 1 周从该周周一 2026-08-31 起算，
+     与网格 weekMonday() 完全同一口径，否则会出现「周次比日期少一周」 */
   var SEM_START = new Date(2026, 8, 3);
   var TOTAL_WEEK = 20; // 学期总周数（校历口径），首页学期尺用
   var SEM_MON = new Date(SEM_START);
   SEM_MON.setDate(SEM_START.getDate() - (SEM_START.getDay() + 6) % 7);
+  // 今天零点：只用年月日做差，避免时分秒把周次算偏
+  function todayZero() {
+    var n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  // 当前学期第几周：以周一为周界，与 weekMonday() 对齐
+  function calcCurWeek() {
+    return Math.max(1, Math.floor((todayZero() - SEM_MON) / 86400000 / 7) + 1);
+  }
+  var CUR_WEEK = calcCurWeek(); // 每次刷新页面/跨天都会重算，见 syncToday()
+  curWeek = CUR_WEEK;
   function weekMonday(w) {
     var d = new Date(SEM_MON);
     d.setDate(SEM_MON.getDate() + (w - 1) * 7);
@@ -3018,7 +3041,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var rows = (S.courses[day] || []).map((c, i) => ({
       c,
       i
-    })).filter(o => inWeek(o.c, CUR_WEEK));
+    })).filter(o => inWeek(o.c, curWeek)); // 按正在查看的那一周过滤，不是死钉本周
     var list = rows.map(o => o.c);
     var box = $('#courseList');
     if (!list.length) {
@@ -3029,35 +3052,58 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         c,
         i
       }) => {
-        var st = stOf(c, day);
+        // 只有看本周时才谈得上「正在上 / 已结束」
+        var st = curWeek === CUR_WEEK ? stOf(c, day) : 'next';
         return `
         <div class="course ${st === 'now' ? 'now' : ''}" data-ci="${i}" data-key="${courseKey(c)}">
           <div class="time"><b>${c.t}</b><span>${c.e}</span></div>
           <div class="bar"></div>
           <div class="info">
-            <h3>${c.n}<span class="badge ${ST_CLS[st]}">${ST_TXT[st]}</span></h3>
+            <h3>${c.n}${c.kind === 'lab' ? '<span class="badge b-lab">实验</span>' : ''}<span class="badge ${ST_CLS[st]}">${ST_TXT[st]}</span></h3>
             <p><span>${c.r}</span><span>${c.y}</span></p>
+            ${c.sub ? `<p class="meta2"><span>${c.sub}</span></p>` : ''}
             <p class="meta2"><span>${periodLabel(c)}</span><span>${weekLabel(c)}</span>${c.code ? `<span class="code">${c.code}</span>` : ''}</p>
           </div>
         </div>`;
       }).join('');
     }
     // 空闲教室不再用课表推算：真实结果在教务「公共服务 → 空闲教室」，页面里带完整筛选项
-    $('#courseCount').textContent = `本周 ${Object.values(S.courses).reduce((a, list) => a + list.filter(c => inWeek(c, CUR_WEEK)).length, 0)} 门课`;
+    $('#courseCount').textContent = `本周 ${Object.values(S.courses).reduce((a, list) => a + list.filter(c => inWeek(c, curWeek)).length, 0)} 门课`;
   }
 
   /* 周条 / 日期 */
+  var WEEK_NAME = ['一', '二', '三', '四', '五', '六', '日'];
   var today = new Date();
   var isoIdx = (today.getDay() + 6) % 7;
-  var monday = new Date(today);
-  monday.setDate(today.getDate() - isoIdx);
-  var WEEK_NAME = ['一', '二', '三', '四', '五', '六', '日'];
-  curDay = isoIdx + 1;
-  $('#daySeg').innerHTML = WEEK_NAME.map((n, i) => {
-    var d2 = new Date(monday);
-    d2.setDate(monday.getDate() + i);
-    return `<button class="${i === isoIdx ? 'on' : ''}" data-day="${i + 1}"><b>${n}</b><em>${d2.getDate()}</em></button>`;
-  }).join('');
+
+  // 日期条跟着「正在看的那一周」走，不是永远停在今天这一周
+  function renderDaySeg() {
+    var mon = weekMonday(curWeek);
+    var markDay = curWeek === CUR_WEEK ? dayPinned ? curDay : todayDay : curDay;
+    $('#daySeg').innerHTML = WEEK_NAME.map((n, i) => {
+      var d2 = new Date(mon);
+      d2.setDate(mon.getDate() + i);
+      return `<button class="${i + 1 === markDay ? 'on' : ''}" data-day="${i + 1}"><b>${n}</b><em>${d2.getDate()}</em></button>`;
+    }).join('');
+  }
+
+  /* 跨天自愈：重算今天、当前周次；用户手动翻过周就不强行跳回本周 */
+  function syncToday() {
+    var d = new Date();
+    var newWeek = calcCurWeek();
+    var ni = (d.getDay() + 6) % 7;
+    var changed = newWeek !== CUR_WEEK || ni !== isoIdx || d.getDate() !== today.getDate();
+    CUR_WEEK = newWeek;
+    today = d;
+    isoIdx = ni;
+    todayDay = ni + 1;
+    if (!weekPinned) curWeek = CUR_WEEK;
+    if (!dayPinned) curDay = todayDay;
+    if (changed) renderDaySeg();
+    return changed;
+  }
+  syncToday();
+  renderDaySeg();
   function activeCourses(day, w) {
     return (S.courses[day] || []).filter(c => inWeek(c, w) && !S.hidden.includes(courseKey(c)));
   }
@@ -3070,7 +3116,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     $('#gridHead').innerHTML = `<div class="gh"></div>` + WEEK_NAME.map((n, i) => {
       var d = new Date(mon);
       d.setDate(mon.getDate() + i);
-      var isToday = curWeek === CUR_WEEK && i + 1 === curDay;
+      var isToday = curWeek === CUR_WEEK && i + 1 === todayDay;
       return `<div class="gh${isToday ? ' today' : ''}"><b>周${n}</b><span>${d.getMonth() + 1}/${d.getDate()}</span></div>`;
     }).join('');
     var labels = '';
@@ -3094,8 +3140,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
           bg = _colorOf2[1];
         var top = (o.p1 - 1) * 35,
           h = (o.p2 - o.p1 + 1) * 32 + (o.p2 - o.p1) * 3 - 4;
-        var mk = o.c.wt === 'odd' ? '单' : o.c.wt === 'even' ? '双' : '';
-        return `<div class="gcourse ${o.coll ? (o.side === 0 ? 'l' : 'r') + ' collide' : ''}" data-key="${courseKey(o.c)}"
+        var mk = o.c.kind === 'lab' ? '验' : o.c.wt === 'odd' ? '单' : o.c.wt === 'even' ? '双' : '';
+        return `<div class="gcourse ${o.c.kind === 'lab' ? 'lab ' : ''}${o.coll ? (o.c.side === 0 ? 'l' : 'r') + ' collide' : ''}" data-key="${courseKey(o.c)}"
           style="top:${top}px;height:${h}px;border-color:${col};background:${bg};color:${col}">
           <div class="gn" style="-webkit-line-clamp:${h >= 108 ? 3 : h >= 56 ? 2 : 1};font-size:${o.c.n.length > 8 ? 9 : 10}px">${o.c.n}</div>${h >= 96 ? `<div class="gr">${o.c.r || ''}</div>` : ''}${h >= 120 ? `<div class="gt">${o.c.t}-${o.c.e}</div>` : ''}${h >= 150 && o.c.y ? `<div class="gy">${o.c.y}</div>` : ''}${mk ? `<span class="gmk">${mk}</span>` : ''}</div>`;
       }).join('');
@@ -3115,6 +3161,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     $('#listWrap').style.display = viewMode === 'list' ? '' : 'none';
   }
   function renderAll() {
+    syncToday();
+    renderDaySeg();
     syncView();
     if (viewMode === 'grid') renderGrid();else renderDay(curDay);
     renderHome();
@@ -3272,8 +3320,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         S.courses[hit.day] = (S.courses[hit.day] || []).filter(x => x !== c);
         S.hidden = S.hidden.filter(k => k !== courseKey(c));
       } else if (S.demo) {
-        // 手动添加第一门真课时，把内置示例课表清掉，避免又叠在一起
-        S.courses = {};
+        // 手动添加第一门真课时，把内置示例课表清掉，避免又叠在一起（实验课不动）
+        stripCourses(true);
         S.demo = false;
         S.hidden = [];
       }
@@ -3312,12 +3360,15 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       c = hit.c;
     var hidden = S.hidden.includes(courseKey(c));
     openSheet(`
-      <h3>${c.n}</h3>
+      <h3>${c.n}${c.kind === 'lab' ? '<span class="badge b-lab">实验</span>' : ''}</h3>
       <div class="ord">
+        ${c.sub ? `<div class="row"><span>所属课程</span><b>${c.sub}</b></div>` : ''}
         <div class="row"><span>时间</span><b>${c.t} — ${c.e}（${periodLabel(c)}）</b></div>
         <div class="row"><span>教室</span><b>${c.r}</b></div>
         <div class="row"><span>教师</span><b>${c.y}</b></div>
         <div class="row"><span>周次</span><b>${weekLabel(c)}</b></div>
+        ${c.ltype ? `<div class="row"><span>类型</span><b>${c.ltype}</b></div>` : ''}
+        ${c.seat ? `<div class="row"><span>座位号</span><b>${c.seat}</b></div>` : ''}
         ${c.code ? `<div class="row"><span>课程代码</span><b>${c.code}</b></div>` : ''}
         <div class="row"><span>状态</span><b>${ST_TXT[stOf(c, day)]}</b></div>
       </div>
@@ -3390,17 +3441,22 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     $$('#daySeg button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
     curDay = Number(b.dataset.day);
+    dayPinned = true;
     renderDay(curDay);
   });
   $('#wkPrev').addEventListener('click', () => {
+    weekPinned = true;
     curWeek = Math.max(1, curWeek - 1);
     renderAll();
   });
   $('#wkNext').addEventListener('click', () => {
+    weekPinned = true;
     curWeek = Math.min(24, curWeek + 1);
     renderAll();
   });
   $('#wkToday').addEventListener('click', () => {
+    weekPinned = false;
+    syncToday();
     curWeek = CUR_WEEK;
     renderAll();
   });
@@ -3422,6 +3478,16 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   }));
   $('#ttAddCourse').addEventListener('click', () => openCourseEditor(null));
   renderAll();
+
+  /* 跨天/跨周自愈：页面常驻后台也可以跟上日期，不必杀进程重开 */
+  setInterval(() => {
+    if (syncToday()) renderAll();
+  }, 60000);
+  ['visibilitychange', 'focus', 'pageshow'].forEach(ev => {
+    document.addEventListener(ev, () => {
+      if (!document.hidden) renderAll();
+    });
+  });
 
   // 添加课程
   $('#fab').addEventListener('click', () => {
@@ -3456,6 +3522,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       S.courses[day].sort((a, b) => a.t.localeCompare(b.t));
       closeSheet();
       $$('#daySeg button').forEach(x => x.classList.toggle('on', Number(x.dataset.day) === day));
+      dayPinned = true;
       renderDay(day);
       persist();
       toast('已添加到课表');
@@ -4049,6 +4116,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       wrs: c.wrs || null,
       ww: c.ww || null,
       wt: c.wt || 'all',
+      kind: c.kind === 'lab' ? 'lab' : '',
+      sub: c.sub || '',
+      seat: c.seat || '',
+      ltype: c.ltype || '',
       raw: c.raw || '',
       st: 'next'
     };
@@ -4061,9 +4132,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return 0;
     }
     var norm = list.map(normalizeCourse);
-    // 首次真实导入：先清掉内置的示例课表，否则会跟真课表叠在同一个格子里
+    // 首次真实导入：先清掉内置的示例课表，否则会跟真课表叠在同一个格子里（实验课保留）
     if (S.demo) {
-      S.courses = {};
+      stripCourses(true);
       S.demo = false;
       S.hidden = [];
     }
@@ -4112,12 +4183,33 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   }
 
   /* 导入预览：门数 / 按天分布 / 缺字段 / 撞课清单，确认后再写入 */
+  /* 课表层：普通课程和实验课分开清理
+     - stripCourses(true)：只留实验课，普通课程清空（导入总课表时用）
+     - clearLabCourses()：只清实验课，总课表不动（同步实验课时用） */
+  function stripCourses(keepLab) {
+    Object.keys(S.courses).forEach(d => {
+      S.courses[d] = (S.courses[d] || []).filter(c => keepLab && c.kind === 'lab');
+    });
+    var alive = new Set();
+    Object.keys(S.courses).forEach(d => (S.courses[d] || []).forEach(c => alive.add(courseKey(c))));
+    S.hidden = S.hidden.filter(k => alive.has(k));
+  }
+  function clearLabCourses() {
+    Object.keys(S.courses).forEach(d => {
+      S.courses[d] = (S.courses[d] || []).filter(c => c.kind !== 'lab');
+    });
+    var alive = new Set();
+    Object.keys(S.courses).forEach(d => (S.courses[d] || []).forEach(c => alive.add(courseKey(c))));
+    S.hidden = S.hidden.filter(k => alive.has(k));
+  }
   function previewCourses(list, opts) {
     if (!list || !list.length) {
       toast('没有解析出课程，检查一下文件');
       return;
     }
     var replace = !!(opts && opts.replace);
+    var lab = !!(opts && opts.lab);
+    var note = opts && opts.note || '';
     var norm = list.map(normalizeCourse);
     var warns = [];
     norm.forEach(c => {
@@ -4147,28 +4239,30 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     var eve = norm.filter(c => c.p1 >= 10).length;
     var bad = norm.filter(c => !c.t || !c.e || !(c.p1 >= 1)).map(c => c.n);
     openSheet(`
-      <h3>导入预览（${norm.length} 门）</h3>
-      ${replace ? '<div class="notice" style="color:var(--gold)">本次是完整总课表（含实验课）：确认后会<b>清空当前课表</b>，整体覆盖</div>' : ''}
+      <h3>${lab ? '实验课预览（' + norm.length + ' 节）' : '导入预览（' + norm.length + ' 门）'}</h3>
+      ${lab ? '<div class="notice">实验课是独立一层：确认后<b>只替换「实验课」</b>，已有的总课表不受影响</div>' : replace ? '<div class="notice" style="color:var(--gold)">本次是完整总课表：确认后会<b>清空普通课程</b>并整体覆盖，<b>已导入的实验课会保留</b></div>' : ''}
       <div class="notice">${daySummary}</div>
+      ${note ? `<div class="notice">抓取：${note}</div>` : ''}
       <div class="notice">抓取自检：覆盖第 ${minP}-${maxP} 节 · 晚间（10-11 节）${eve} 门${bad.length ? ` · <span style="color:var(--gold)">时间未识别：${bad.join('、')}</span>` : ' · 时间全部识别'}</div>
       ${warns.length ? `<div class="notice" style="color:var(--gold)">待补全：<br>${warns.map(w => '· ' + w).join('<br>')}</div>` : ''}
-      ${coll.length ? `<div class="notice" style="color:var(--gold)">同时段撞课（按周次区分）：<br>${coll.map(w => '· ' + w).join('<br>')}</div>` : ''}
+      ${coll.length ? `<div class="notice" style="color:var(--gold)">同时段撞格（按周次区分）：<br>${coll.map(w => '· ' + w).join('<br>')}</div>` : ''}
       <div style="margin-top:12px">
         ${norm.map(c => `
           <div class="preview-row">
-            <div class="pn">${c.n}<span>${c.r} · ${c.y} · ${weekLabel(c)}</span></div>
+            <div class="pn">${c.n}${c.kind === 'lab' ? '<span class="pvt">实验</span>' : ''}${c.sub ? `<i class="pvsub">${c.sub}</i>` : ''}<span>${c.r} · ${c.y} · ${weekLabel(c)}</span></div>
             <div class="ps">${c.t}<br>${periodLabel(c)}</div>
           </div>`).join('')}
       </div>
       <div class="btn-row">
         <button class="btn ghost" id="pvCancel">取消</button>
-        <button class="btn solid" id="pvOk">${replace ? '清空并覆盖' : '确认导入'}</button>
+        <button class="btn solid" id="pvOk">${lab ? '替换实验课' : replace ? '清空并覆盖' : '确认导入'}</button>
       </div>
     `);
     $('#pvCancel').addEventListener('click', closeSheet);
     $('#pvOk').addEventListener('click', () => {
+      if (lab) clearLabCourses();
       if (replace) {
-        S.courses = {};
+        stripCourses(true); // 只清普通课程，实验课留着
         S.demo = false;
         S.hidden = [];
       }
@@ -4283,21 +4377,154 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     rd.readAsText(f);
   });
 
+  /* ---------- 实验课同步（sj.hpu.edu.cn 统一认证 → 列表翻页抓取） ---------- */
+  /* 上课时间样例：「第7周, 星期4, 6-7节」「第13周, 星期5, 6-7节」 */
+  function parseLabTime(s) {
+    var raw = String(s || '').replace(/[，、]/g, ',');
+    var wrs = null;
+    var rng = raw.match(/(\d{1,2})\s*(?:[-—~]|至)\s*(\d{1,2})\s*周/);
+    if (rng) {
+      wrs = [[Number(rng[1]), Number(rng[2])]];
+    } else {
+      var found = [];
+      raw.replace(/第?\s*(\d{1,2})\s*周/g, (m, n) => {
+        found.push([Number(n), Number(n)]);
+        return m;
+      });
+      if (found.length) wrs = found;
+    }
+    var dm = raw.match(/(?:星期|周)\s*([一二三四五六日天1-7])/);
+    var day = dm ? DAY_MAP[dm[1]] || Number(dm[1]) || 0 : 0;
+    var pm = raw.match(/(\d{1,2})\s*[-—~至]\s*(\d{1,2})\s*节/) || raw.match(/第\s*(\d{1,2})\s*节/);
+    var p1 = 0,
+      p2 = 0;
+    if (pm) {
+      p1 = Number(pm[1]);
+      p2 = pm[2] ? Number(pm[2]) : p1;
+    }
+    return {
+      wrs,
+      day,
+      p1,
+      p2
+    };
+  }
+
+  /* 一条实验课 → 课表条目（kind:'lab' 标记，和总课表分开存） */
+  function labToCourse(row) {
+    var name = (row['课程'] || '').trim();
+    var project = (row['项目'] || '').trim();
+    var time = row['上课时间'] || '';
+    var p = parseLabTime(time);
+    if (!p.wrs || !p.day || !p.p1 || p.p1 > 11) return null;
+    var p2 = Math.min(11, Math.max(p.p1, p.p2 || p.p1));
+    return {
+      n: project || name,
+      sub: project ? name : '',
+      r: (row['上课地点'] || '').trim() || '待定',
+      y: (row['指导教师'] || '').trim() || '待定',
+      day: p.day,
+      p1: p.p1,
+      p2,
+      t: PT[p.p1][0],
+      e: PT[p2][1],
+      wrs: p.wrs,
+      ww: null,
+      wt: 'all',
+      kind: 'lab',
+      ltype: (row['类型'] || '').trim(),
+      seat: (row['座位号'] || '').trim(),
+      raw: time,
+      st: 'next'
+    };
+  }
+  function syncLab() {
+    return _syncLab.apply(this, arguments);
+  }
+  function _syncLab() {
+    _syncLab = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
+      var r, rows, list, good, skip, extra, _t6;
+      return _regenerator().w(function (_context0) {
+        while (1) switch (_context0.p = _context0.n) {
+          case 0:
+            if (!(!IN_SHELL || !window.hpu || !window.hpu.labCourses)) {
+              _context0.n = 1;
+              break;
+            }
+            toast('实验课同步要用安卓 App：网页预览打不开学校认证页');
+            return _context0.a(2);
+          case 1:
+            toast('正在打开实验课页面，登录并进到列表后点右上「抓取」…');
+            _context0.p = 2;
+            _context0.n = 3;
+            return window.hpu.labCourses();
+          case 3:
+            r = _context0.v;
+            if (!(!r || r.ok === false)) {
+              _context0.n = 4;
+              break;
+            }
+            toast(r && r.reason || '没有读到实验课');
+            return _context0.a(2);
+          case 4:
+            rows = r.rows || [];
+            if (rows.length) {
+              _context0.n = 5;
+              break;
+            }
+            toast('实验课列表是空的，确认已登录并停在列表页');
+            return _context0.a(2);
+          case 5:
+            list = rows.map(labToCourse);
+            good = list.filter(Boolean);
+            skip = list.length - good.length;
+            if (good.length) {
+              _context0.n = 6;
+              break;
+            }
+            toast('实验课的上课时间没解析出来，页面格式可能变了');
+            return _context0.a(2);
+          case 6:
+            if (skip) toast(`${skip} 条时间没认出，已跳过`);
+            extra = [];
+            if (r.pages > 1) extra.push(`翻了 ${r.pages} 页`);
+            if (r.total && r.total !== rows.length) extra.push(`页面共 ${r.total} 条，抓到 ${rows.length} 条`);
+            previewCourses(good, {
+              lab: true,
+              note: extra.join(' · ')
+            });
+            _context0.n = 8;
+            break;
+          case 7:
+            _context0.p = 7;
+            _t6 = _context0.v;
+            toast('实验课同步失败：' + (_t6 && _t6.message ? _t6.message : _t6));
+          case 8:
+            return _context0.a(2);
+        }
+      }, _callee0, null, [[2, 7]]);
+    }));
+    return _syncLab.apply(this, arguments);
+  }
   /* ---------- 课表导入：Word / JSON / 教务登录 ---------- */
   function openCourseImport() {
     openSheet(`
       <h3>导入课表</h3>
 
-      <div class="notice">推荐：把教务课表转成 Word 文件导入（步骤见下方）</div>
+      <div class="notice">取课表三条路，推荐顺序：<b>① Word 文件</b> → <b>② 教务系统登录</b> → <b>③ JSON</b></div>
       <button class="btn solid" id="pickDoc">导入课表 Word（.docx）</button>
       <input type="file" id="docFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none">
-
-      <button class="btn ghost" id="pickJson" style="margin-top:10px">导入课表 JSON</button>
-      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
 
       <div class="notice" style="margin-top:14px">或在教务页面手动导入：登录后进入「课程与成绩 → 课程表」，再点窗口上的「导入」</div>
       <button class="btn ghost" id="inAppLogin">① 打开教务页面</button>
       <div class="notice" id="jwStatus">进到课表页后点窗口上的「导入」…</div>
+
+      <button class="btn ghost" id="pickJson" style="margin-top:10px">导入课表 JSON</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+
+      <div class="notice" style="margin-top:16px">实验课（单独一层，和总课表分开存）</div>
+      <button class="btn mint" id="labFromSheet">同步实验课（统一认证）</button>
+      <div class="notice">登录 sj.hpu.edu.cn 后进到实验课列表，点窗口上的「抓取」，脚本自己翻到最后一页；确认后<b>只替换实验课</b>，总课表不动。以后重导总课表也不会冲掉实验课。</div>
 
       <div class="notice" style="margin-top:16px">Word 课表怎么取（分步）</div>
       <div style="font-size:12px;line-height:2;color:var(--text)">
@@ -4374,6 +4601,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     $('#inAppLogin').addEventListener('click', () => {
       closeSheet();
       openLogin();
+    });
+    $('#labFromSheet').addEventListener('click', () => {
+      closeSheet();
+      syncLab();
     });
   }
 
@@ -4454,20 +4685,20 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return _pwLoadBuildings.apply(this, arguments);
   }
   function _pwLoadBuildings() {
-    _pwLoadBuildings = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
-      var r, saved, rf, rr, _t6;
-      return _regenerator().w(function (_context0) {
-        while (1) switch (_context0.p = _context0.n) {
+    _pwLoadBuildings = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+      var r, saved, rf, rr, _t7;
+      return _regenerator().w(function (_context1) {
+        while (1) switch (_context1.p = _context1.n) {
           case 0:
             if (!(!IN_SHELL || !window.hpu.elec)) {
-              _context0.n = 1;
+              _context1.n = 1;
               break;
             }
             $('#pwTip').textContent = '当前不是原生环境，无法读取学校电费站；进入宿舍页后选择楼栋楼层房间即可查询。';
-            return _context0.a(2);
+            return _context1.a(2);
           case 1:
-            _context0.p = 1;
-            _context0.n = 2;
+            _context1.p = 1;
+            _context1.n = 2;
             return window.hpu.elec({
               building: '',
               floor: '',
@@ -4475,13 +4706,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               kind: pwKind
             });
           case 2:
-            r = _context0.v;
+            r = _context1.v;
             if (r.ok) {
-              _context0.n = 3;
+              _context1.n = 3;
               break;
             }
             $('#pwTip').textContent = r.reason || '电费站暂时打不开';
-            return _context0.a(2);
+            return _context1.a(2);
           case 3:
             pwFillSel(pwB, r.buildings, '请选择楼栋');
             pwFillSel(pwF, [], '请先选楼栋');
@@ -4489,11 +4720,11 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             // 回上次选择并自动回查
             saved = S.elecPick || {};
             if (!(saved.building && r.buildings.some(o => o.code === saved.building))) {
-              _context0.n = 6;
+              _context1.n = 6;
               break;
             }
             pwB.value = saved.building;
-            _context0.n = 4;
+            _context1.n = 4;
             return window.hpu.elec({
               building: saved.building,
               floor: '',
@@ -4501,14 +4732,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               kind: pwKind
             });
           case 4:
-            rf = _context0.v;
+            rf = _context1.v;
             pwFillSel(pwF, rf.floors || [], '请选择楼层');
             if (!(saved.floor && (rf.floors || []).some(o => o.code === saved.floor))) {
-              _context0.n = 6;
+              _context1.n = 6;
               break;
             }
             pwF.value = saved.floor;
-            _context0.n = 5;
+            _context1.n = 5;
             return window.hpu.elec({
               building: saved.building,
               floor: saved.floor,
@@ -4516,23 +4747,23 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               kind: pwKind
             });
           case 5:
-            rr = _context0.v;
+            rr = _context1.v;
             pwFillSel(pwR, rr.rooms || [], '请选择房间');
             if (saved.room && (rr.rooms || []).some(o => o.code === saved.room)) {
               pwR.value = saved.room;
               pwQuery();
             }
           case 6:
-            _context0.n = 8;
+            _context1.n = 8;
             break;
           case 7:
-            _context0.p = 7;
-            _t6 = _context0.v;
-            $('#pwTip').textContent = '读取失败：' + (_t6 && _t6.message || _t6);
+            _context1.p = 7;
+            _t7 = _context1.v;
+            $('#pwTip').textContent = '读取失败：' + (_t7 && _t7.message || _t7);
           case 8:
-            return _context0.a(2);
+            return _context1.a(2);
         }
-      }, _callee0, null, [[1, 7]]);
+      }, _callee1, null, [[1, 7]]);
     }));
     return _pwLoadBuildings.apply(this, arguments);
   }
@@ -4659,30 +4890,30 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return _pwQuery.apply(this, arguments);
   }
   function _pwQuery() {
-    _pwQuery = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+    _pwQuery = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10() {
       var btn, r, allRows;
-      return _regenerator().w(function (_context1) {
-        while (1) switch (_context1.p = _context1.n) {
+      return _regenerator().w(function (_context10) {
+        while (1) switch (_context10.p = _context10.n) {
           case 0:
             if (!(!IN_SHELL || !window.hpu.elec)) {
-              _context1.n = 1;
+              _context10.n = 1;
               break;
             }
             toast('网页原型下不支持实时读取');
-            return _context1.a(2);
+            return _context10.a(2);
           case 1:
             if (!(!pwB.value || !pwF.value || !pwR.value)) {
-              _context1.n = 2;
+              _context10.n = 2;
               break;
             }
             toast('先选楼栋、楼层、房间');
-            return _context1.a(2);
+            return _context10.a(2);
           case 2:
             btn = $('#pwQuery');
             btn.disabled = true;
             btn.textContent = '查询中…';
-            _context1.p = 3;
-            _context1.n = 4;
+            _context10.p = 3;
+            _context10.n = 4;
             return window.hpu.elec({
               building: pwB.value,
               floor: pwF.value,
@@ -4690,13 +4921,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               kind: pwKind
             });
           case 4:
-            r = _context1.v;
+            r = _context10.v;
             if (r.ok) {
-              _context1.n = 5;
+              _context10.n = 5;
               break;
             }
             toast(r.reason || '查询失败');
-            return _context1.a(2);
+            return _context10.a(2);
           case 5:
             if (r.alert) toast(r.alert);
             pwRenderBalances(r.balances || []);
@@ -4712,14 +4943,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               minute: '2-digit'
             });
           case 6:
-            _context1.p = 6;
+            _context10.p = 6;
             btn.disabled = false;
             btn.textContent = '查询电量';
-            return _context1.f(6);
+            return _context10.f(6);
           case 7:
-            return _context1.a(2);
+            return _context10.a(2);
         }
-      }, _callee1, null, [[3,, 6, 7]]);
+      }, _callee10, null, [[3,, 6, 7]]);
     }));
     return _pwQuery.apply(this, arguments);
   }
@@ -4839,6 +5070,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   }));
   $('#gradesBack').addEventListener('click', () => goTab(gradeFrom));
   (_$ = $('#importCourse')) === null || _$ === void 0 || _$.addEventListener('click', () => openSyncSheet('course'));
+  (_$2 = $('#ttLab')) === null || _$2 === void 0 || _$2.addEventListener('click', () => syncLab());
 
   /* ---------- 我的 ---------- */
   var todoEditing = false;
@@ -5114,14 +5346,16 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         var st = stOf(c, todayIdx);
         return `<div class="hdrow ${st === 'now' ? 'now' : ''}" data-key="${courseKey(c)}">
           <span class="t">${c.t}<i>${c.e}</i></span>
-          <span class="n">${c.n}<em>${c.r} · ${c.y}${c.wrs && c.wrs.length === 1 && c.wrs[0][0] === c.wrs[0][1] ? ' · 仅本周' : ''}</em></span>
+          <span class="n">${c.n}${c.kind === 'lab' ? '<span class="hdtag">实验</span>' : ''}<em>${c.sub ? c.sub + ' · ' : ''}${c.r} · ${c.y}${c.wrs && c.wrs.length === 1 && c.wrs[0][0] === c.wrs[0][1] ? ' · 仅本周' : ''}</em></span>
           <span class="st">${st === 'now' ? '正在上' : st === 'done' ? '已结束' : ''}</span>
         </div>`;
       }).join('');
       $('#homeImport').style.display = 'none';
+      $('#homeLab').style.display = 'none';
     } else {
       box.innerHTML = `<div class="hdempty">${S.demo ? '还没导入课表：登录后课表会自动取回来，也可以手动添加。' : '今天没有课，翻到别的周看看吧。'}</div>`;
       $('#homeImport').style.display = '';
+      $('#homeLab').style.display = '';
     }
   }
   $('#homeDayList').addEventListener('click', e => {
@@ -5155,7 +5389,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       toast('已记下');
     });
   }
-  $('#homeImport').addEventListener('click', openLogin);
+  $('#homeImport').addEventListener('click', () => openCourseImport());
+  $('#homeLab').addEventListener('click', () => syncLab());
   $('#todoWrite').addEventListener('click', openTodoSheet);
 
   /* ---------- 统一身份认证 ---------- */
@@ -5189,45 +5424,45 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return _casFetchCourses.apply(this, arguments);
   }
   function _casFetchCourses() {
-    _casFetchCourses = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10() {
+    _casFetchCourses = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
       var r, list;
-      return _regenerator().w(function (_context10) {
-        while (1) switch (_context10.n) {
+      return _regenerator().w(function (_context11) {
+        while (1) switch (_context11.n) {
           case 0:
             if (!(!IN_SHELL || !window.hpu.loginAndFetchCourses)) {
-              _context10.n = 1;
+              _context11.n = 1;
               break;
             }
             openLink(LINKS.jw, '已在应用内打开教务系统，请用统一认证登录');
-            return _context10.a(2, false);
+            return _context11.a(2, false);
           case 1:
-            _context10.n = 2;
+            _context11.n = 2;
             return window.hpu.loginAndFetchCourses();
           case 2:
-            r = _context10.v;
+            r = _context11.v;
             if (!(!r || !r.ok)) {
-              _context10.n = 3;
+              _context11.n = 3;
               break;
             }
             toast(r && r.reason ? r.reason : '登录未完成');
-            return _context10.a(2, false);
+            return _context11.a(2, false);
           case 3:
             list = parseEamsHTML(r.html);
             if (!(!list || !list.length)) {
-              _context10.n = 4;
+              _context11.n = 4;
               break;
             }
             toast('已登录，但没解析出课程，换「网页/HTML」导入试试');
             openCourseImport();
-            return _context10.a(2, false);
+            return _context11.a(2, false);
           case 4:
             // 教务课表是整学期的一份：清空现有课表后整体覆盖，避免重复导入叠课
             previewCourses(list, {
               replace: true
             });
-            return _context10.a(2, true);
+            return _context11.a(2, true);
         }
-      }, _callee10);
+      }, _callee11);
     }));
     return _casFetchCourses.apply(this, arguments);
   }
@@ -5235,35 +5470,35 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return _shellLogin.apply(this, arguments);
   }
   function _shellLogin() {
-    _shellLogin = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
-      var btn, ok, _t7;
-      return _regenerator().w(function (_context11) {
-        while (1) switch (_context11.p = _context11.n) {
+    _shellLogin = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
+      var btn, ok, _t8;
+      return _regenerator().w(function (_context12) {
+        while (1) switch (_context12.p = _context12.n) {
           case 0:
             btn = $('#shellLoginBtn');
             btn.disabled = true;
             btn.textContent = '正在打开学校认证页…';
-            _context11.p = 1;
-            _context11.n = 2;
+            _context12.p = 1;
+            _context12.n = 2;
             return casFetchCourses();
           case 2:
-            ok = _context11.v;
+            ok = _context12.v;
             if (ok) closeLogin();
-            _context11.n = 4;
+            _context12.n = 4;
             break;
           case 3:
-            _context11.p = 3;
-            _t7 = _context11.v;
-            toast('登录失败：' + (_t7 && _t7.message ? _t7.message : _t7));
+            _context12.p = 3;
+            _t8 = _context12.v;
+            toast('登录失败：' + (_t8 && _t8.message ? _t8.message : _t8));
           case 4:
-            _context11.p = 4;
+            _context12.p = 4;
             btn.disabled = false;
             btn.textContent = '打开学校认证页登录';
-            return _context11.f(4);
+            return _context12.f(4);
           case 5:
-            return _context11.a(2);
+            return _context12.a(2);
         }
-      }, _callee11, null, [[1, 3, 4, 5]]);
+      }, _callee12, null, [[1, 3, 4, 5]]);
     }));
     return _shellLogin.apply(this, arguments);
   }
@@ -5395,10 +5630,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return _refreshWeather.apply(this, arguments);
   }
   function _refreshWeather() {
-    _refreshWeather = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(force) {
-      var cached, url, r, j, cur, o, _t8;
-      return _regenerator().w(function (_context12) {
-        while (1) switch (_context12.p = _context12.n) {
+    _refreshWeather = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(force) {
+      var cached, url, r, j, cur, o, _t9;
+      return _regenerator().w(function (_context13) {
+        while (1) switch (_context13.p = _context13.n) {
           case 0:
             cached = null;
             try {
@@ -5408,29 +5643,29 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             }
             if (cached) wxShow(cached);
             if (!(!force && cached && Date.now() - (cached.at || 0) < 30 * 60 * 1000)) {
-              _context12.n = 1;
+              _context13.n = 1;
               break;
             }
-            return _context12.a(2);
+            return _context13.a(2);
           case 1:
-            _context12.p = 1;
+            _context13.p = 1;
             url = 'https://api.open-meteo.com/v1/forecast?latitude=35.2156&longitude=113.2404' + '&current=temperature_2m,weather_code&timezone=Asia%2FShanghai';
-            _context12.n = 2;
+            _context13.n = 2;
             return fetch(url, {
               cache: 'no-store'
             });
           case 2:
-            r = _context12.v;
-            _context12.n = 3;
+            r = _context13.v;
+            _context13.n = 3;
             return r.json();
           case 3:
-            j = _context12.v;
+            j = _context13.v;
             cur = j && j.current;
             if (!(!cur || cur.temperature_2m == null)) {
-              _context12.n = 4;
+              _context13.n = 4;
               break;
             }
-            return _context12.a(2);
+            return _context13.a(2);
           case 4:
             o = {
               temp: cur.temperature_2m,
@@ -5440,15 +5675,15 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             localStorage.setItem(WX_KEY, JSON.stringify(o));
             wxShow(o);
             if (force && window.toast) toast(`天气已刷新 · 焦作 ${Math.round(o.temp)}°`);
-            _context12.n = 6;
+            _context13.n = 6;
             break;
           case 5:
-            _context12.p = 5;
-            _t8 = _context12.v;
+            _context13.p = 5;
+            _t9 = _context13.v;
           case 6:
-            return _context12.a(2);
+            return _context13.a(2);
         }
-      }, _callee12, null, [[1, 5]]);
+      }, _callee13, null, [[1, 5]]);
     }));
     return _refreshWeather.apply(this, arguments);
   }

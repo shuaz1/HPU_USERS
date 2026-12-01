@@ -68,7 +68,7 @@ function transform(code, name) {
 
 fs.mkdirSync(assets, { recursive: true });
 
-const bridgeFiles = ['hpu-native.js', 'grade-scraper.js', 'free-prefill.js'];
+const bridgeFiles = ['hpu-native.js', 'grade-scraper.js', 'lab-scraper.js', 'free-prefill.js'];
 for (const f of bridgeFiles) {
   const code = fs.readFileSync(path.join(bridgeDir, f), 'utf8');
   fs.writeFileSync(path.join(assets, f), transform(code, f), 'utf8');

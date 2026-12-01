@@ -32,13 +32,15 @@ class WebPageActivity : Activity() {
 
     companion object {
         const val GRADE_URL = "https://zhjw.hpu.edu.cn/eams/teach/grade/course/std-grade-modify-apply.action"
+        // 实验课列表（区别于教务总课表，需要统一认证，列表分页，由 lab-scraper.js 翻页抓取）
+        const val LAB_URL = "http://sj.hpu.edu.cn/TEACH/#/6001/modules/teach/stu/result/result"
         // 课表真身在独立的课表页，教务首页里没有课表；登录完必须跳过去抓
         const val TABLE_URL = "https://zhjw.hpu.edu.cn/eams/courseTableForStd!courseTable.action"
         const val TABLE_ALT = "https://zhjw.hpu.edu.cn/eams/courseTableForStd!courseTable.action?setting.kind=std&ignoreHead=1"
         const val TABLE_INDEX = "https://zhjw.hpu.edu.cn/eams/courseTableForStd!index.action"
 
-        /** 默认用电脑标识的站点：只有教务系统 */
-        val DESKTOP_HOSTS = listOf("zhjw.hpu.edu.cn")
+        /** 默认用电脑标识的站点：教务系统、实验课平台（都是宽表格页面） */
+        val DESKTOP_HOSTS = listOf("zhjw.hpu.edu.cn", "sj.hpu.edu.cn")
 
         fun start(act: Activity, url: String, title: String, mode: String, ua: String, prefill: String) {
             val i = Intent(act, WebPageActivity::class.java)
@@ -90,7 +92,7 @@ class WebPageActivity : Activity() {
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(0xFFF3F5F4.toInt())
 
-        if (mode == "browse" || mode == "free" || mode == "course") {
+        if (mode == "browse" || mode == "free" || mode == "course" || mode == "lab") {
             root.addView(buildBar(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
         }
 
@@ -167,6 +169,9 @@ class WebPageActivity : Activity() {
 
         if (mode == "course") {
             bar.addView(barButton("导入") { importCurrentPage() }, LinearLayout.LayoutParams(dp(62), dp(44)))
+        }
+        if (mode == "lab") {
+            bar.addView(barButton("抓取") { runLabScraper() }, LinearLayout.LayoutParams(dp(62), dp(44)))
         }
         bar.addView(barButton("刷新") { web.reload() }, LinearLayout.LayoutParams(dp(62), dp(44)))
         bar.addView(barButton("关闭") { finish() }, LinearLayout.LayoutParams(dp(62), dp(44)))
@@ -351,10 +356,12 @@ class WebPageActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if ((mode == "login" || mode == "course") && !sent) {
+        if ((mode == "login" || mode == "course" || mode == "lab") && !sent) {
             sent = true
             HpuBridge.deliver(
-                JSONObject().put("ok", false).put("reason", "登录窗口已关闭，没有读取课表").toString()
+                JSONObject().put("ok", false)
+                    .put("reason", if (mode == "lab") "窗口已关闭，没有抓取实验课" else "登录窗口已关闭，没有读取课表")
+                    .toString()
             )
         }
         handler.removeCallbacksAndMessages(null)
@@ -404,6 +411,24 @@ class WebPageActivity : Activity() {
             finish()
             return
         }
+        web.evaluateJavascript(js, null)
+    }
+
+    /** 实验课：用户登录并停在列表页后点「抓取」，注入脚本自己翻页，抓完回传 */
+    private fun runLabScraper() {
+        if (sent) return
+        val js = readAsset("lab-scraper.js")
+        if (js.isEmpty()) {
+            toast("实验课抓取脚本缺失，装包可能不完整")
+            return
+        }
+        if (!Regex("sj\\.hpu\\.edu\\.cn").containsMatchIn(web.url ?: "")) {
+            toast("先把页面进到实验课列表（sj.hpu.edu.cn），再点抓取")
+            return
+        }
+        toast("正在读取实验课，翻到最后一页…")
+        // 允许重复点：先把脚本自己的运行锁复位，再注入
+        web.evaluateJavascript("window.__hpuLabRunning=false;", null)
         web.evaluateJavascript(js, null)
     }
 
