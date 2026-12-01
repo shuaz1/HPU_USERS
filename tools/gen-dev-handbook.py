@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成《理工随身册 开发与维护手册》Word 文档（v1.1.2 基线）。"""
+"""生成《理工随身册 开发与维护手册》Word 文档（v1.1.3 基线）。"""
 import os
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -258,14 +258,14 @@ p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.paragraph_format.space_before = Pt(120)
 p.paragraph_format.first_line_indent = Pt(0)
-r = p.add_run('基线版本 v1.1.2（versionCode 13）')
+r = p.add_run('基线版本 v1.1.3（versionCode 14）')
 set_font(r, CN_KAI, 12)
 
 p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.paragraph_format.space_before = Pt(8)
 p.paragraph_format.first_line_indent = Pt(0)
-r = p.add_run('刷子制作　2026 年 11 月 28 日')
+r = p.add_run('刷子制作　2026 年 12 月 1 日')
 set_font(r, CN_KAI, 12)
 
 # ---------------- 文档信息 + 目录 ----------------
@@ -275,7 +275,7 @@ add_table(doc, '表 1　文档与代码基线',
           ['项目', '内容'],
           [['文档名称', '理工随身册 开发与维护手册'],
            ['适用应用', '理工随身册（包名 cn.hpu.suishouce）'],
-           ['代码基线', 'master 分支提交 f22c30f，tag v1.1.2'],
+           ['代码基线', 'master 分支最新提交，tag v1.1.3'],
            ['文档用途', '日常维护、版本升级、二次开发与故障排查'],
            ['读者对象', '作者本人及后续接手者'],
            ['维护方式', '随大版本更新，修改后同步升文档版本']],
@@ -400,16 +400,15 @@ add_table(doc, '表 8　桥能力对照',
            ['设备信息', 'hpu.info()', 'UA 策略与页面适配']],
           aligns=['center', 'left', 'left'], widths=[4.0, 6.0, 6.0])
 
-h(doc, '3.4 教务取表的关键路径', 2)
-body(doc, '教务系统不允许第三方页面以 iframe 方式嵌入，响应头带同源限制，所以网页原型里点教务只会得到空白。可行路径只有原生 WebView：在容器内完成统一身份认证，落地到教务首页，再从首页 DOM 里取学期标识与课表链接，拼出带参数的课表地址后再进入。')
-body(doc, '直接访问裸的课表地址会触发 Hibernate 报错，提示 id to load is required for loading，原因是缺少 semesterId 参数。1.0.8 的修复就是补上这一步：先从首页抠出 semesterId，再拼接地址。这个问题在 1 生成版本的报错截图中出现过，属于最容易复发的故障，排错时优先怀疑它。')
-add_table(doc, '表 9　取表链路',
+h(doc, '3.4 教务课表导入的关键路径', 2)
+body(doc, '教务系统不允许第三方页面以 iframe 方式嵌入，响应头带同源限制，网页原型里点教务只会得到空白。可行路径是原生 WebView：壳内打开统一身份认证页，登录后由用户自己在网页里点「课程与成绩 → 课程表」进到课表页，再点窗口顶部「导入」，壳读取当前页 HTML 回传解析。')
+body(doc, '早期自动猜课表链接、按 semesterId 拼地址的链路已回滚废弃；裸课表地址会报 id to load is required for loading，现在不依赖自动取参。手动导入读不到当前页时，回退 Word / JSON 导入。')
+add_table(doc, '表 9　手动导入链路',
           ['步骤', '动作', '失败表现'],
           [['1', '打开统一认证页并完成登录', '停在登录页或提示验证码'],
-           ['2', '落回教务首页 homeExt.action', '空白页，需检查 onReceivedError 提示'],
-           ['3', '从首页 DOM 取 semesterId 与课表链接', '取不到参数，后续必报 id to load'],
-           ['4', '拼接带 semesterId 的课表地址并进入', '进入后无表格，多为学期参数错误'],
-           ['5', '注入脚本读表格 DOM 并回传', '解析 0 条，检查表头与节次列']],
+           ['2', '在网页里点进「课程与成绩 → 课程表」', '网页改版导致找不到入口'],
+           ['3', '点窗口顶部「导入」读取当前页 HTML', '读不到页面或解析 0 条'],
+           ['4', '预览确认后写入本机', '撞课、缺字段在预览里提示']],
           aligns=['center', 'left', 'left'], widths=[2.0, 8.0, 6.0])
 
 h(doc, '3.5 版本一致性校验', 2)
@@ -424,7 +423,7 @@ add_table(doc, '表 10　版本校验的行为',
           aligns=['center', 'left', 'left'], widths=[6.0, 3.4, 6.6])
 
 h(doc, '4 构建与发版', 1)
-h(doc, '4.1 版本号的三处同步', 2)
+h(doc, '4.1 版本号的两处同步', 2)
 body(doc, '版本号分布在三个地方：android/gradle.properties 的 versionName 与 versionCode、原型顶部的 APP_VERSION 与 APP_BUILD。手工改容易漏，统一用 tools/bump-version.js 处理，它会同时改文件并自动把 versionCode 加一。')
 body(doc, 'APP_BUILD 记录构建日期，只用于展示与排查，不参与校验。versionCode 必须单调递增，否则覆盖安装会被系统拒绝。')
 
@@ -435,7 +434,7 @@ add_table(doc, '表 11　打包脚本做了什么',
           [['1', '转译 android/bridge 三个文件', 'assets 下的同名文件'],
            ['2', '在原型最前插入桥引用', '保证 window.hpu 先存在'],
            ['3', '按 script 块逐个转译页面脚本', 'index.html'],
-           ['4', '写出 assets/index.html', '约 198 KB'],
+           ['4', '写出 assets/index.html', '约 247 KB'],
            ['5', '打印所用转译器与体积', '便于确认是否真的降级']],
           aligns=['center', 'left', 'left'], widths=[2.0, 7.6, 6.4])
 body(doc, '早期版本还会把 libs 下的 PDF 解析库一并拷进 assets。1.1.0 起 PDF 导入入口下架，这段逻辑与 libs 目录同时删除，现在打包不再处理第三方库，包体因此减少约 1.5 MB。')
@@ -473,12 +472,12 @@ body(doc, '回退只需要回到旧提交重新打 tag：把当前 tag 删除，
 
 h(doc, '5 功能实现说明', 1)
 h(doc, '5.1 课表导入入口', 2)
-body(doc, '导入面板在 1.1.0 做过一次收口，现在只有三个入口，顺序固定：导入 Word 在最前，其次导入 JSON，最后是打开教务并登录。面板内自带五步教程，说明从教务取 Word 的完整路径。早期存在的 PDF、网页文件、粘贴框、油猴脚本下载四个入口与对应解析代码已全部删除，相关函数不再保留为隐藏兜底，避免死代码长期堆积。')
+body(doc, '导入面板在 1.1.0 做过一次收口，现在只有三个入口，顺序固定：导入 Word 在最前，其次导入 JSON，最后是教务页面手动导入。面板内自带五步教程，说明从教务取 Word 的完整路径。早期存在的 PDF、网页文件、粘贴框、油猴脚本下载四个入口与对应解析代码已全部删除，相关函数不再保留为隐藏兜底，避免死代码长期堆积。')
 add_table(doc, '表 14　导入入口',
           ['入口', '输入', '解析方式', '适用场景'],
           [['导入课表 Word', '.docx', '自解 zip 读表格', '主流方式，教务导出后转存'],
            ['导入课表 JSON', '.json', '按契约字段读取', '脚本导出或手工整理'],
-           ['开通教务登录', '登录态', '原生 WebView 注入读取', '一步到位，需要能联网']],
+           ['教务手动导入', '登录态 + 网页当前页', '原生 WebView 读取当前页回传', '登录后在网页内手动取表']],
           aligns=['center', 'left', 'left', 'left'], widths=[3.6, 3.0, 5.0, 4.4])
 
 h(doc, '5.2 Word 解析链', 2)
@@ -546,7 +545,7 @@ add_table(doc, '表 19　限制与规避',
           [['扫描版 PDF 读不出文字', '无文字层', 'PDF 入口已下线，改走 Word'],
            ['Word 解压失败', '老 WebView 无 DecompressionStream', '改用教务登录导入'],
            ['课表页白屏', 'UA 或视口设置不当', '仅在教务站点用桌面 UA，其余跟随默认'],
-           ['课表报 id to load', '缺 semesterId', '先从首页取参数再拼地址'],
+           ['课表页打不开 / 读不到', '教务页面改版或会话失效', '回网页重新登录再点导入；仍不行改 Word / JSON'],
            ['解析 0 条', '表头或节次列识别失败', '用解析测试脚本对着样例复跑'],
            ['连续请求被限流', '教务对过快点击有频控', '请求间隔不小于 2 秒'],
            ['专业排名长期未同步', '无公开数据源', '保持未同步，不做估算'],
@@ -609,7 +608,7 @@ add_table(doc, '表 24　故障与处理',
           ['故障', '先查', '处理'],
           [['App 打开就锁屏', '远端 tag 与本机版本', '装最新包，或核对 tag 是否已推'],
            ['课表导入后空', '解析脚本对样例的结果', '确认文件是教务导出的个人课表'],
-           ['进入教务报 id to load', '取表链路第 3 步', '确认 semesterId 已取到再拼地址'],
+           ['教务手动导入读不到表', '当前页是否已进到课表页', '重新登录进到课程表页再点导入；不行走 Word / JSON'],
            ['页面整体白屏', 'UA 策略与视口注入', '只在教务用桌面 UA'],
            ['构建失败', '工作流日志的最后一步', '多为依赖安装或 Gradle 版本问题'],
            ['覆盖安装被拒', 'versionCode 是否已增', '升版本后重新出包'],
@@ -632,9 +631,9 @@ add_table(doc, '表 A.1　常量与地址速查',
            ['CACHE_KEY', 'campus_cache_v1', '本机缓存键'],
            ['SEM_START', '2026-09-03', '学期第一周起点'],
            ['TOTAL_WEEK', '20', '学期总周数'],
-           ['教务首页', 'zhjw.hpu.edu.cn/eams/homeExt.action', '取 semesterId 的页面'],
+           ['教务首页', 'zhjw.hpu.edu.cn/eams/homeExt.action', '统一认证后落地的教务首页'],
            ['统一认证', 'uia.hpu.edu.cn/cas/login', '登录入口'],
-           ['课表地址', 'courseTableForStd!courseTable.action', '需带 semesterId'],
+           ['课表地址', 'courseTableForStd!courseTable.action', '手动导入时读取的课表页'],
            ['成绩地址', 'teach/grade/course/std-grade-modify-apply.action', '同步入口'],
            ['电费站', '183.169.255.4:8080', '明文 http，只读'],
            ['座位系统', 'seatlib.hpu.edu.cn', '内嵌竖屏']],
@@ -665,7 +664,8 @@ add_table(doc, '表 C.1　版本演进',
            ['1.0.9', '电脑标识只对教务生效，修手机版白屏'],
            ['1.1.0', '导入收口为 Word、JSON、教务登录；加取表教程；版本一致性校验；署名简化；空闲教室下线'],
            ['1.1.1', '学业倒计时挂到首页，最近一条放大'],
-           ['1.1.2', '首页顺序调整，我的课表置顶']],
+           ['1.1.2', '首页顺序调整，我的课表置顶'],
+           ['1.1.3', '新增宣纸墨浅色主题；生活服务小程序壳内直跳；教务课表改为页面手动导入；构建与发版说明对齐文档']],
           aligns=['center', 'left'], widths=[3.6, 12.4])
 
 doc.save(OUT)
