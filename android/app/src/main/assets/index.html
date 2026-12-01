@@ -405,9 +405,15 @@ body{
 .b-next{background:rgba(var(--blue-rgb), 0.12);color:var(--blue);border:1px solid rgba(var(--blue-rgb), 0.28)}
 .b-warn{background:rgba(var(--gold-rgb), 0.12);color:var(--gold);border:1px solid rgba(var(--gold-rgb), 0.3)}
 .b-lab{background:rgba(169,138,255,.14);color:#a98aff;border:1px solid rgba(169,138,255,.38)}
-/* 实验课：虚线描边 + 右上角「验」，和普通课区分开，扫一眼就知道这格是实验 */
-.gcourse.lab{border-style:dashed}
-.gcourse.lab .gmk{font-size:9px;color:#a98aff;opacity:.95}
+/* 实验课：红色描边 + 淡红底，和普通课一眼分开；不再用「验」角标和「实验」字样占地方 */
+.gcourse.lab{border-width:1.6px;border-style:solid;border-color:#ff5d5d!important;background:rgba(255,93,93,.13)!important;color:#ff9a9a!important}
+.gcourse.lab .gn{color:#ffb3b3}
+.gcourse.lab .gmk{display:none}
+.hdrow.lab{border-color:rgba(255,93,93,.45);background:rgba(255,93,93,.07)}
+.hdrow.lab .t{color:#ff8a8a}
+.course.lab .bar{background:#ff5d5d;box-shadow:0 0 8px rgba(255,93,93,.45)}
+.preview-row.lab{border-left:2px solid rgba(255,93,93,.6);padding-left:8px}
+.labdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff5d5d;margin-right:6px;vertical-align:middle}
 .preview-row .pn .pvt{display:inline-block;font-size:9px;padding:1px 5px;margin-left:5px;border-radius:5px;background:rgba(169,138,255,.16);color:#a98aff;vertical-align:middle}
 .preview-row .pn .pvsub{display:block;font-style:normal;font-size:9.5px;color:var(--dim);margin-top:2px}
 .hdrow .n .hdtag{display:inline-block;font-size:9px;padding:1px 5px;margin-left:5px;border-radius:5px;background:rgba(169,138,255,.18);color:#c3b0ff;vertical-align:middle}
@@ -3055,11 +3061,11 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         // 只有看本周时才谈得上「正在上 / 已结束」
         var st = curWeek === CUR_WEEK ? stOf(c, day) : 'next';
         return `
-        <div class="course ${st === 'now' ? 'now' : ''}" data-ci="${i}" data-key="${courseKey(c)}">
+        <div class="course ${st === 'now' ? 'now' : ''} ${c.kind === 'lab' ? 'lab' : ''}" data-ci="${i}" data-key="${courseKey(c)}">
           <div class="time"><b>${c.t}</b><span>${c.e}</span></div>
           <div class="bar"></div>
           <div class="info">
-            <h3>${c.n}${c.kind === 'lab' ? '<span class="badge b-lab">实验</span>' : ''}<span class="badge ${ST_CLS[st]}">${ST_TXT[st]}</span></h3>
+            <h3>${c.n}<span class="badge ${ST_CLS[st]}">${ST_TXT[st]}</span></h3>
             <p><span>${c.r}</span><span>${c.y}</span></p>
             ${c.sub ? `<p class="meta2"><span>${c.sub}</span></p>` : ''}
             <p class="meta2"><span>${periodLabel(c)}</span><span>${weekLabel(c)}</span>${c.code ? `<span class="code">${c.code}</span>` : ''}</p>
@@ -3134,16 +3140,18 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
         if (o.coll) o.side = sideN++ % 2;
       });
       var blocks = slots.map((o, idx) => {
-        var _colorOf = colorOf(o.c.n),
-          _colorOf2 = _slicedToArray(_colorOf, 2),
-          col = _colorOf2[0],
-          bg = _colorOf2[1];
+        var isLab = o.c.kind === 'lab';
+        var _ref = isLab ? ['#ff5d5d', 'rgba(255,93,93,.13)'] : colorOf(o.c.n),
+          _ref2 = _slicedToArray(_ref, 2),
+          col = _ref2[0],
+          bg = _ref2[1];
         var top = (o.p1 - 1) * 35,
           h = (o.p2 - o.p1 + 1) * 32 + (o.p2 - o.p1) * 3 - 4;
-        var mk = o.c.kind === 'lab' ? '验' : o.c.wt === 'odd' ? '单' : o.c.wt === 'even' ? '双' : '';
-        return `<div class="gcourse ${o.c.kind === 'lab' ? 'lab ' : ''}${o.coll ? (o.c.side === 0 ? 'l' : 'r') + ' collide' : ''}" data-key="${courseKey(o.c)}"
+        var mk = isLab ? '' : o.c.wt === 'odd' ? '单' : o.c.wt === 'even' ? '双' : '';
+        var label = isLab ? shortLabName(o.c.n) : o.c.n;
+        return `<div class="gcourse ${isLab ? 'lab ' : ''}${o.coll ? (o.c.side === 0 ? 'l' : 'r') + ' collide' : ''}" data-key="${courseKey(o.c)}" title="${o.c.n}${o.c.sub ? '（' + o.c.sub + '）' : ''}"
           style="top:${top}px;height:${h}px;border-color:${col};background:${bg};color:${col}">
-          <div class="gn" style="-webkit-line-clamp:${h >= 108 ? 3 : h >= 56 ? 2 : 1};font-size:${o.c.n.length > 8 ? 9 : 10}px">${o.c.n}</div>${h >= 96 ? `<div class="gr">${o.c.r || ''}</div>` : ''}${h >= 120 ? `<div class="gt">${o.c.t}-${o.c.e}</div>` : ''}${h >= 150 && o.c.y ? `<div class="gy">${o.c.y}</div>` : ''}${mk ? `<span class="gmk">${mk}</span>` : ''}</div>`;
+          <div class="gn" style="-webkit-line-clamp:${h >= 108 ? 3 : h >= 56 ? 2 : 1};font-size:${label.length > 8 ? 9 : 10}px">${label}</div>${h >= 96 ? `<div class="gr">${o.c.r || ''}</div>` : ''}${h >= 120 ? `<div class="gt">${o.c.t}-${o.c.e}</div>` : ''}${h >= 150 && o.c.y ? `<div class="gy">${o.c.y}</div>` : ''}${mk ? `<span class="gmk">${mk}</span>` : ''}</div>`;
       }).join('');
       cols += `<div class="daycol" data-day="${day}">${blocks}</div>`;
     };
@@ -3285,9 +3293,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       var p1 = Number($('#ceP1').value),
         p2 = Number($('#ceP2').value);
       if (p2 < p1) {
-        var _ref = [p2, p1];
-        p1 = _ref[0];
-        p2 = _ref[1];
+        var _ref3 = [p2, p1];
+        p1 = _ref3[0];
+        p2 = _ref3[1];
       }
       var nd = Number($('#ceDay').value);
       var once = $('#ceMode').value === 'once';
@@ -3360,7 +3368,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       c = hit.c;
     var hidden = S.hidden.includes(courseKey(c));
     openSheet(`
-      <h3>${c.n}${c.kind === 'lab' ? '<span class="badge b-lab">实验</span>' : ''}</h3>
+      <h3>${c.kind === 'lab' ? '<span class="labdot"></span>' : ''}${c.n}</h3>
       <div class="ord">
         ${c.sub ? `<div class="row"><span>所属课程</span><b>${c.sub}</b></div>` : ''}
         <div class="row"><span>时间</span><b>${c.t} — ${c.e}（${periodLabel(c)}）</b></div>
@@ -4248,8 +4256,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       ${coll.length ? `<div class="notice" style="color:var(--gold)">同时段撞格（按周次区分）：<br>${coll.map(w => '· ' + w).join('<br>')}</div>` : ''}
       <div style="margin-top:12px">
         ${norm.map(c => `
-          <div class="preview-row">
-            <div class="pn">${c.n}${c.kind === 'lab' ? '<span class="pvt">实验</span>' : ''}${c.sub ? `<i class="pvsub">${c.sub}</i>` : ''}<span>${c.r} · ${c.y} · ${weekLabel(c)}</span></div>
+          <div class="preview-row ${c.kind === 'lab' ? 'lab' : ''}">
+            <div class="pn">${c.n}${c.sub ? `<i class="pvsub">${c.sub}</i>` : ''}<span>${c.r} · ${c.y} · ${weekLabel(c)}</span></div>
             <div class="ps">${c.t}<br>${periodLabel(c)}</div>
           </div>`).join('')}
       </div>
@@ -4438,6 +4446,15 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       st: 'next'
     };
   }
+
+  /* 周网格格子很窄：实验课名（项目名）太长只显示简写，点开详情看全名 */
+  function shortLabName(s) {
+    var t = String(s || '').replace(/[（(][^）)]*[）)]/g, '').trim();
+    t = t.replace(/^基于(.+?)的/, ''); // 「基于XXX的」是套话，去掉
+    t = t.replace(/\s*\d{2,}$/, ''); // 末尾编号（如 操作系统0002）
+    if (t.length > 8) t = t.slice(0, 8) + '…';
+    return t || s;
+  }
   function syncLab() {
     return _syncLab.apply(this, arguments);
   }
@@ -4447,14 +4464,14 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return _regenerator().w(function (_context0) {
         while (1) switch (_context0.p = _context0.n) {
           case 0:
-            if (!(!IN_SHELL || !window.hpu || !window.hpu.labCourses)) {
+            if (!(!window.hpu || typeof window.hpu.labCourses !== 'function')) {
               _context0.n = 1;
               break;
             }
-            toast('实验课同步要用安卓 App：网页预览打不开学校认证页');
+            toast('网页预览里打不开学校页面（没有登录态和原生桥）：请用 hpu-shell 启动壳，或手机 App 里点同步');
             return _context0.a(2);
           case 1:
-            toast('正在打开实验课页面，登录并进到列表后点右上「抓取」…');
+            toast('正在打开实验课页面，登录后脚本自己翻页抓取，稍等…');
             _context0.p = 2;
             _context0.n = 3;
             return window.hpu.labCourses();
@@ -5344,9 +5361,9 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     if (today.length) {
       box.innerHTML = today.map(c => {
         var st = stOf(c, todayIdx);
-        return `<div class="hdrow ${st === 'now' ? 'now' : ''}" data-key="${courseKey(c)}">
+        return `<div class="hdrow ${st === 'now' ? 'now' : ''} ${c.kind === 'lab' ? 'lab' : ''}" data-key="${courseKey(c)}">
           <span class="t">${c.t}<i>${c.e}</i></span>
-          <span class="n">${c.n}${c.kind === 'lab' ? '<span class="hdtag">实验</span>' : ''}<em>${c.sub ? c.sub + ' · ' : ''}${c.r} · ${c.y}${c.wrs && c.wrs.length === 1 && c.wrs[0][0] === c.wrs[0][1] ? ' · 仅本周' : ''}</em></span>
+          <span class="n">${c.n}<em>${c.sub ? c.sub + ' · ' : ''}${c.r} · ${c.y}${c.wrs && c.wrs.length === 1 && c.wrs[0][0] === c.wrs[0][1] ? ' · 仅本周' : ''}</em></span>
           <span class="st">${st === 'now' ? '正在上' : st === 'done' ? '已结束' : ''}</span>
         </div>`;
       }).join('');
