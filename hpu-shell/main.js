@@ -915,11 +915,12 @@ ipcMain.handle('hpu:sj-timetable', () => new Promise((resolve) => {
    注意页面顺序：统一认证 → 门户首页（各系统模块入口）→ 点「实验教学」→ 左侧菜单「实验课表」，
    表格才出来。所以这里不硬跳 URL，而是“看到表才注入”：不管用户是自动点进去还是手动点进去，
    只要当前页面出现含「上课时间 / 上课地点」的表格，就注入与安卓同一份 lab-scraper.js。 */
-const LAB_SCRAPER = (() => {
+// 每次同步都重新读脚本：改 lab-scraper.js 不用重启壳
+function readLabScraper() {
   try {
     return fs.readFileSync(path.join(__dirname, '..', 'android', 'bridge', 'lab-scraper.js'), 'utf8');
   } catch (e) { return ''; }
-})();
+}
 
 // 左侧菜单点「实验课表」
 const LAB_MENU = `(() => {
@@ -942,6 +943,7 @@ const LAB_HAS_TABLE = `(() => {
 })()`;
 
 ipcMain.handle('hpu:lab', () => new Promise((resolve) => {
+  const LAB_SCRAPER = readLabScraper();
   if (!LAB_SCRAPER) { resolve({ ok: false, reason: '缺少 lab-scraper.js，仓库不完整' }); return; }
 
   const win = new BrowserWindow({

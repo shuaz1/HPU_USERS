@@ -17,11 +17,51 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     return (s || '').replace(/\s+/g, ' ').trim();
   }
   var HEAD = ['课程', '项目', '上课时间', '上课地点', '指导教师', '类型', '座位号'];
-  function findTable() {
+
+  // 向上找带某个 class 的祖先（老 WebView 没有 closest，且必须精确匹配 class 词）
+  function hasCls(el, cls) {
+    return !!el && (' ' + ((el.className || '') + '') + ' ').indexOf(' ' + cls + ' ') >= 0;
+  }
+  function upTo(el, cls) {
+    var n = el;
+    for (var i = 0; i < 10 && n; i++) {
+      n = n.parentElement;
+      if (hasCls(n, cls)) return n;
+    }
+    return null;
+  }
+
+  // 找表体：优先在同一个 el-table 容器里找，退一步找页面上唯一的 el-table__body
+  function bodyTable(box) {
+    var b = box && box.querySelector('table.el-table__body');
+    if (b) return b;
+    var all = document.querySelectorAll('table.el-table__body');
+    return all.length === 1 ? all[0] : null;
+  }
+
+  /* 找表：Element UI 的表格是「表头一张表 + 表体一张表」，必须分开取；
+     普通网页则是表头和数据在同一张表里，两种都兼容。 */
+  function findPair() {
     var ts = Array.prototype.slice.call(document.querySelectorAll('table'));
-    for (var i = 0; i < ts.length; i++) {
+    var i, box;
+    for (i = 0; i < ts.length; i++) {
+      if (/el-table__header/.test((ts[i].className || '').toString()) && /上课时间/.test(ts[i].textContent || '')) {
+        box = upTo(ts[i], 'el-table');
+        return {
+          header: ts[i],
+          body: bodyTable(box)
+        };
+      }
+    }
+    for (i = 0; i < ts.length; i++) {
       var txt = ts[i].textContent || '';
-      if (/上课时间/.test(txt) && /(上课地点|指导教师)/.test(txt)) return ts[i];
+      if (/上课时间/.test(txt) && /(上课地点|指导教师)/.test(txt)) {
+        box = upTo(ts[i], 'el-table');
+        return {
+          header: ts[i],
+          body: bodyTable(box)
+        };
+      }
     }
     return null;
   }
@@ -33,19 +73,20 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     });
   }
   function extract() {
-    var t = findTable();
-    if (!t) {
+    var pair = findPair();
+    if (!pair) {
       var body = (document.body.innerText || '').slice(0, 300);
       return {
         ok: false,
         reason: /登录|统一身份|学号|密码|安全/.test(body) ? '还没登录（请先在页面里完成统一认证，看到实验课列表后再点抓取）' : '没找到实验课列表（可能页面还没渲染出来，或改版了）'
       };
     }
-    var heads = headerOf(t);
+    var heads = headerOf(pair.header);
+    var trs = pair.body ? Array.prototype.slice.call(pair.body.querySelectorAll('tbody > tr')) : Array.prototype.slice.call(pair.header.rows).slice(1);
     var out = [];
-    for (var i = 1; i < t.rows.length; i++) {
-      var row = t.rows[i];
-      var tds = Array.prototype.slice.call(row.cells);
+    for (var i = 0; i < trs.length; i++) {
+      var row = trs[i];
+      var tds = Array.prototype.slice.call(row.cells || []);
       if (tds.length < 3) continue;
       if (/暂无数据|没有数据|无记录|暂无/.test(norm(row.textContent))) continue;
       var o = {};
@@ -172,58 +213,121 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       return o[k];
     }).join('|');
   }
+
+  /* 把「每页条数」调到最大：Element UI 的分页选择器，失败就算了，靠翻页兜底 */
+  function bigPageSize() {
+    return _bigPageSize.apply(this, arguments);
+  }
+  function _bigPageSize() {
+    _bigPageSize = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+      var box, inp, items, max, big, _t;
+      return _regenerator().w(function (_context) {
+        while (1) switch (_context.p = _context.n) {
+          case 0:
+            _context.p = 0;
+            box = document.querySelector('.el-pagination__sizes');
+            if (box) {
+              _context.n = 1;
+              break;
+            }
+            return _context.a(2, 'none');
+          case 1:
+            inp = box.querySelector('input');
+            if (inp) {
+              _context.n = 2;
+              break;
+            }
+            return _context.a(2, 'none');
+          case 2:
+            inp.click();
+            _context.n = 3;
+            return sleep(500);
+          case 3:
+            items = Array.prototype.slice.call(box.querySelectorAll('.el-select-dropdown__item'));
+            max = 0, big = null;
+            items.forEach(function (it) {
+              var n = parseInt(norm(it.textContent), 10);
+              if (n && n > max) {
+                max = n;
+                big = it;
+              }
+            });
+            if (big) {
+              _context.n = 4;
+              break;
+            }
+            return _context.a(2, 'no-item');
+          case 4:
+            big.click();
+            _context.n = 5;
+            return sleep(1500);
+          case 5:
+            return _context.a(2, 'size-' + max);
+          case 6:
+            _context.p = 6;
+            _t = _context.v;
+            return _context.a(2, 'err');
+        }
+      }, _callee, null, [[0, 6]]);
+    }));
+    return _bigPageSize.apply(this, arguments);
+  }
   function run() {
     return _run.apply(this, arguments);
   }
   function _run() {
-    _run = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
-      var first, i, r, all, seen, sig, pages, stop, p, nx, changed, w, sg, rr, fresh, m;
-      return _regenerator().w(function (_context) {
-        while (1) switch (_context.n) {
+    _run = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
+      var sizeHow, first, i, r, all, seen, sig, pages, stop, p, nx, changed, w, sg, rr, fresh, m;
+      return _regenerator().w(function (_context2) {
+        while (1) switch (_context2.n) {
           case 0:
+            _context2.n = 1;
+            return bigPageSize();
+          case 1:
+            sizeHow = _context2.v;
             // 等表格渲染（SPA 首屏可能慢）
             first = null;
             i = 0;
-          case 1:
+          case 2:
             if (!(i < 8)) {
-              _context.n = 5;
+              _context2.n = 6;
               break;
             }
             r = extract();
             if (!(r.ok && r.rows.length)) {
-              _context.n = 2;
+              _context2.n = 3;
               break;
             }
             first = r;
-            return _context.a(3, 5);
-          case 2:
+            return _context2.a(3, 6);
+          case 3:
             if (!(r.ok === false && /还没登录/.test(r.reason) && i >= 3)) {
-              _context.n = 3;
+              _context2.n = 4;
               break;
             }
             done({
               ok: false,
               reason: r.reason
             });
-            return _context.a(2);
-          case 3:
-            _context.n = 4;
-            return sleep(600);
+            return _context2.a(2);
           case 4:
-            i++;
-            _context.n = 1;
-            break;
+            _context2.n = 5;
+            return sleep(600);
           case 5:
+            i++;
+            _context2.n = 2;
+            break;
+          case 6:
             if (first) {
-              _context.n = 6;
+              _context2.n = 7;
               break;
             }
             done({
               ok: false,
               reason: '实验课列表没读出来，确认已完成登录并停在列表页'
             });
-            return _context.a(2);
-          case 6:
+            return _context2.a(2);
+          case 7:
             all = first.rows.slice();
             seen = {};
             all.forEach(function (o) {
@@ -233,57 +337,57 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
             pages = 1;
             stop = '';
             p = 2;
-          case 7:
+          case 8:
             if (!(p <= 30)) {
-              _context.n = 17;
+              _context2.n = 18;
               break;
             }
             nx = goNext();
             if (nx.hit) {
-              _context.n = 8;
+              _context2.n = 9;
               break;
             }
             stop = nx.how;
-            return _context.a(3, 17);
-          case 8:
+            return _context2.a(3, 18);
+          case 9:
             changed = false;
             w = 0;
-          case 9:
+          case 10:
             if (!(w < 8)) {
-              _context.n = 12;
+              _context2.n = 13;
               break;
             }
-            _context.n = 10;
+            _context2.n = 11;
             return sleep(450);
-          case 10:
+          case 11:
             sg = sigOf();
             if (!(sg !== 'none' && sg !== sig)) {
-              _context.n = 11;
+              _context2.n = 12;
               break;
             }
             sig = sg;
             changed = true;
-            return _context.a(3, 12);
-          case 11:
-            w++;
-            _context.n = 9;
-            break;
+            return _context2.a(3, 13);
           case 12:
+            w++;
+            _context2.n = 10;
+            break;
+          case 13:
             if (changed) {
-              _context.n = 13;
+              _context2.n = 14;
               break;
             }
             stop = 'no-change';
-            return _context.a(3, 17);
-          case 13:
+            return _context2.a(3, 18);
+          case 14:
             rr = extract();
             if (rr.ok) {
-              _context.n = 14;
+              _context2.n = 15;
               break;
             }
             stop = 'no-rows';
-            return _context.a(3, 17);
-          case 14:
+            return _context2.a(3, 18);
+          case 15:
             fresh = rr.rows.filter(function (o) {
               var k = keyOf(o);
               if (seen[k]) return false;
@@ -291,19 +395,19 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               return true;
             });
             if (fresh.length) {
-              _context.n = 15;
+              _context2.n = 16;
               break;
             }
             stop = 'dup';
-            return _context.a(3, 17);
-          case 15:
+            return _context2.a(3, 18);
+          case 16:
             all = all.concat(fresh);
             pages = p;
-          case 16:
-            p++;
-            _context.n = 7;
-            break;
           case 17:
+            p++;
+            _context2.n = 8;
+            break;
+          case 18:
             m = norm(document.body.innerText).match(/共\s*(\d+)\s*条/);
             done({
               ok: true,
@@ -312,12 +416,13 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
               pages: pages,
               total: m ? parseInt(m[1], 10) : 0,
               stop: stop,
+              size: sizeHow,
               url: location.href
             });
-          case 18:
-            return _context.a(2);
+          case 19:
+            return _context2.a(2);
         }
-      }, _callee);
+      }, _callee2);
     }));
     return _run.apply(this, arguments);
   }

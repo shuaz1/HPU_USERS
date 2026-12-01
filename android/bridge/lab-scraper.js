@@ -10,11 +10,44 @@
 
   var HEAD = ['课程', '项目', '上课时间', '上课地点', '指导教师', '类型', '座位号'];
 
-  function findTable() {
+  // 向上找带某个 class 的祖先（老 WebView 没有 closest，且必须精确匹配 class 词）
+  function hasCls(el, cls) {
+    return !!el && (' ' + ((el.className || '') + '') + ' ').indexOf(' ' + cls + ' ') >= 0;
+  }
+  function upTo(el, cls) {
+    var n = el;
+    for (var i = 0; i < 10 && n; i++) {
+      n = n.parentElement;
+      if (hasCls(n, cls)) return n;
+    }
+    return null;
+  }
+
+  // 找表体：优先在同一个 el-table 容器里找，退一步找页面上唯一的 el-table__body
+  function bodyTable(box) {
+    var b = box && box.querySelector('table.el-table__body');
+    if (b) return b;
+    var all = document.querySelectorAll('table.el-table__body');
+    return all.length === 1 ? all[0] : null;
+  }
+
+  /* 找表：Element UI 的表格是「表头一张表 + 表体一张表」，必须分开取；
+     普通网页则是表头和数据在同一张表里，两种都兼容。 */
+  function findPair() {
     var ts = Array.prototype.slice.call(document.querySelectorAll('table'));
-    for (var i = 0; i < ts.length; i++) {
+    var i, box;
+    for (i = 0; i < ts.length; i++) {
+      if (/el-table__header/.test((ts[i].className || '').toString()) && /上课时间/.test(ts[i].textContent || '')) {
+        box = upTo(ts[i], 'el-table');
+        return { header: ts[i], body: bodyTable(box) };
+      }
+    }
+    for (i = 0; i < ts.length; i++) {
       var txt = ts[i].textContent || '';
-      if (/上课时间/.test(txt) && /(上课地点|指导教师)/.test(txt)) return ts[i];
+      if (/上课时间/.test(txt) && /(上课地点|指导教师)/.test(txt)) {
+        box = upTo(ts[i], 'el-table');
+        return { header: ts[i], body: bodyTable(box) };
+      }
     }
     return null;
   }
@@ -28,8 +61,8 @@
   }
 
   function extract() {
-    var t = findTable();
-    if (!t) {
+    var pair = findPair();
+    if (!pair) {
       var body = (document.body.innerText || '').slice(0, 300);
       return {
         ok: false,
@@ -38,11 +71,14 @@
           : '没找到实验课列表（可能页面还没渲染出来，或改版了）'
       };
     }
-    var heads = headerOf(t);
+    var heads = headerOf(pair.header);
+    var trs = pair.body
+      ? Array.prototype.slice.call(pair.body.querySelectorAll('tbody > tr'))
+      : Array.prototype.slice.call(pair.header.rows).slice(1);
     var out = [];
-    for (var i = 1; i < t.rows.length; i++) {
-      var row = t.rows[i];
-      var tds = Array.prototype.slice.call(row.cells);
+    for (var i = 0; i < trs.length; i++) {
+      var row = trs[i];
+      var tds = Array.prototype.slice.call(row.cells || []);
       if (tds.length < 3) continue;
       if (/暂无数据|没有数据|无记录|暂无/.test(norm(row.textContent))) continue;
       var o = {};
@@ -150,7 +186,31 @@
     return Object.keys(o).map(function (k) { return o[k]; }).join('|');
   }
 
+  /* 把「每页条数」调到最大：Element UI 的分页选择器，失败就算了，靠翻页兜底 */
+  async function bigPageSize() {
+    try {
+      var box = document.querySelector('.el-pagination__sizes');
+      if (!box) return 'none';
+      var inp = box.querySelector('input');
+      if (!inp) return 'none';
+      inp.click();
+      await sleep(500);
+      var items = Array.prototype.slice.call(box.querySelectorAll('.el-select-dropdown__item'));
+      var max = 0, big = null;
+      items.forEach(function (it) {
+        var n = parseInt(norm(it.textContent), 10);
+        if (n && n > max) { max = n; big = it; }
+      });
+      if (!big) return 'no-item';
+      big.click();
+      await sleep(1500);
+      return 'size-' + max;
+    } catch (e) { return 'err'; }
+  }
+
   async function run() {
+    // 先把「每页条数」调到最大（Element UI 有这个下拉），一次抓完，少翻页少出错
+    var sizeHow = await bigPageSize();
     // 等表格渲染（SPA 首屏可能慢）
     var first = null;
     for (var i = 0; i < 8; i++) {
@@ -205,6 +265,7 @@
       pages: pages,
       total: m ? parseInt(m[1], 10) : 0,
       stop: stop,
+      size: sizeHow,
       url: location.href
     });
   }
