@@ -208,6 +208,9 @@
     /** 实验课：打开学校实验课列表页，用户登录后点壳上的「抓取」，脚本自动翻页回传 rows */
     labCourses: function () { return call('lab', {}); },
 
+    /** 今日课表快照交给桌面小部件：原型算好文本，原生只负责存和画 */
+    pushWidget: function (payload) { return call('widget', payload || {}); },
+
     openInApp: function (url, title) {
       return call('open', { url: url, title: title || '', mode: 'browse' });
     },

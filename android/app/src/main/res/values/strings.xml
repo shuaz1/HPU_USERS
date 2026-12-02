@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">理工随身册</string>
+    <string name="widget_desc">今天的课：几点、上什么、在哪上</string>
 </resources>

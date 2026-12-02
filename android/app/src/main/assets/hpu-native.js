@@ -383,6 +383,10 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
     labCourses: function labCourses() {
       return call('lab', {});
     },
+    /** 今日课表快照交给桌面小部件：原型算好文本，原生只负责存和画 */
+    pushWidget: function pushWidget(payload) {
+      return call('widget', payload || {});
+    },
     openInApp: function openInApp(url, title) {
       return call('open', {
         url: url,

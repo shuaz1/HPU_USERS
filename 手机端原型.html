@@ -1252,8 +1252,8 @@ html[data-theme="ink"]{
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
   // 版本号：改这两行，设置页/页脚/缓存标记一起变
-  const APP_VERSION = '1.1.4';
-  const APP_BUILD = '2026-12-01';
+  const APP_VERSION = '1.1.5';
+  const APP_BUILD = '2026-12-02';
   const AUTHOR = '刷子';
   // 是否跑在桌面 WebView 壳里（壳注入 window.hpu）
   const IN_SHELL = !!(window.hpu && window.hpu.isShell);
@@ -4152,6 +4152,45 @@ html[data-theme="ink"]{
       <div class="hg-note"><span>${real.length ? '已从教务同步' : '未同步成绩'}</span><span>${escHtml(termTxt)}</span></div>`;
   }
 
+  /* ---------- 桌面小部件：今日课表 ----------
+     原型算好「今天有哪些课、几点上、在哪上」这份纯文本快照，经桥推给原生；
+     原生只负责往 RemoteViews 里填字，不做任何课表判断，逻辑只留这一份。 */
+  let lastWidgetJson = '';
+  function widgetPayload(){
+    const now = new Date();
+    const dayIdx = now.getDay() === 0 ? 7 : now.getDay();
+    const today = activeCourses(dayIdx, CUR_WEEK).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    const items = today.slice(0, 5).map(c => ({
+      t: String(c.t || '').slice(0, 5),
+      n: c.n || '',
+      r: c.r || '',
+      now: stOf(c, dayIdx) === 'now',
+      lab: c.kind === 'lab'
+    }));
+    // 示例课表不算数：没真导入之前，卡片只说「还没导入课表」，不拿假课糊人
+    const hasTable = !S.demo && Object.keys(S.courses || {}).some(d => (S.courses[d] || []).length);
+    const p = n => (n < 10 ? '0' : '') + n;
+    return {
+      v: 1,
+      dayKey: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`,
+      title: `第 ${CUR_WEEK} 周 · 周${'日一二三四五六'[now.getDay()]}`,
+      sub: `${now.getMonth() + 1}/${now.getDate()}`,
+      status: !hasTable ? 'nodata' : (today.length ? 'list' : 'empty'),
+      items: items,
+      more: Math.max(0, today.length - items.length)
+    };
+  }
+  function pushWidget(){
+    try{
+      if(!(window.hpu && window.hpu.pushWidget)) return;
+      const payload = widgetPayload();
+      const json = JSON.stringify(payload);
+      if(json === lastWidgetJson) return;
+      lastWidgetJson = json;
+      window.hpu.pushWidget(payload);
+    }catch(e){}
+  }
+
   function renderHome(){
     renderHello();
     const now = new Date();
@@ -4180,6 +4219,7 @@ html[data-theme="ink"]{
       $('#homeImport').style.display = '';
       $('#homeLab').style.display = '';
     }
+    pushWidget();
   }
   $('#homeDayList').addEventListener('click', e => {
     const row = e.target.closest('.hdrow');

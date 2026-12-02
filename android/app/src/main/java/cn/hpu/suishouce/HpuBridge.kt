@@ -107,6 +107,13 @@ class HpuBridge(private val act: MainActivity) {
 
             "session" -> Thread { reply(cbId, true, sessionJson()) }.start()
 
+            // 今日课表快照：原型算好的文本，原生只存下来并刷一次小部件，不做任何课表判断
+            "widget" -> {
+                val saved = TimetableStore.save(act, payload)
+                if (saved) TimetableWidget.refreshAll(act)
+                reply(cbId, true, JSONObject().put("ok", saved).toString())
+            }
+
             // 外部 scheme（alipays:// 这类）：交给系统拉起对应 App，拉不起来就回 false
             "openScheme" -> {
                 val url = p.optString("url")

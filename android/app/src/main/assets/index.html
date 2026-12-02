@@ -1264,8 +1264,8 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
   var $ = s => document.querySelector(s);
   var $$ = s => Array.from(document.querySelectorAll(s));
   // 版本号：改这两行，设置页/页脚/缓存标记一起变
-  var APP_VERSION = '1.1.4';
-  var APP_BUILD = '2026-12-01';
+  var APP_VERSION = '1.1.5';
+  var APP_BUILD = '2026-12-02';
   var AUTHOR = '刷子';
   // 是否跑在桌面 WebView 壳里（壳注入 window.hpu）
   var IN_SHELL = !!(window.hpu && window.hpu.isShell);
@@ -5360,6 +5360,45 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       </div>
       <div class="hg-note"><span>${real.length ? '已从教务同步' : '未同步成绩'}</span><span>${escHtml(termTxt)}</span></div>`;
   }
+
+  /* ---------- 桌面小部件：今日课表 ----------
+     原型算好「今天有哪些课、几点上、在哪上」这份纯文本快照，经桥推给原生；
+     原生只负责往 RemoteViews 里填字，不做任何课表判断，逻辑只留这一份。 */
+  var lastWidgetJson = '';
+  function widgetPayload() {
+    var now = new Date();
+    var dayIdx = now.getDay() === 0 ? 7 : now.getDay();
+    var today = activeCourses(dayIdx, CUR_WEEK).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
+    var items = today.slice(0, 5).map(c => ({
+      t: String(c.t || '').slice(0, 5),
+      n: c.n || '',
+      r: c.r || '',
+      now: stOf(c, dayIdx) === 'now',
+      lab: c.kind === 'lab'
+    }));
+    // 示例课表不算数：没真导入之前，卡片只说「还没导入课表」，不拿假课糊人
+    var hasTable = !S.demo && Object.keys(S.courses || {}).some(d => (S.courses[d] || []).length);
+    var p = n => (n < 10 ? '0' : '') + n;
+    return {
+      v: 1,
+      dayKey: `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`,
+      title: `第 ${CUR_WEEK} 周 · 周${'日一二三四五六'[now.getDay()]}`,
+      sub: `${now.getMonth() + 1}/${now.getDate()}`,
+      status: !hasTable ? 'nodata' : today.length ? 'list' : 'empty',
+      items: items,
+      more: Math.max(0, today.length - items.length)
+    };
+  }
+  function pushWidget() {
+    try {
+      if (!(window.hpu && window.hpu.pushWidget)) return;
+      var payload = widgetPayload();
+      var json = JSON.stringify(payload);
+      if (json === lastWidgetJson) return;
+      lastWidgetJson = json;
+      window.hpu.pushWidget(payload);
+    } catch (e) {}
+  }
   function renderHome() {
     renderHello();
     var now = new Date();
@@ -5388,6 +5427,7 @@ function _asyncToGenerator(n) { return function () { var t = this, e = arguments
       $('#homeImport').style.display = '';
       $('#homeLab').style.display = '';
     }
+    pushWidget();
   }
   $('#homeDayList').addEventListener('click', e => {
     var row = e.target.closest('.hdrow');
