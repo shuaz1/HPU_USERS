@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成《理工随身册 开发与维护手册》Word 文档（v1.1.4 基线）。"""
+"""生成《理工随身册 开发与维护手册》Word 文档（v1.1.5 基线）。"""
 import os
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -258,7 +258,7 @@ p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.paragraph_format.space_before = Pt(120)
 p.paragraph_format.first_line_indent = Pt(0)
-r = p.add_run('基线版本 v1.1.4（versionCode 15）')
+r = p.add_run('基线版本 v1.1.5（versionCode 16）')
 set_font(r, CN_KAI, 12)
 
 p = doc.add_paragraph()
@@ -275,7 +275,7 @@ add_table(doc, '表 1　文档与代码基线',
           ['项目', '内容'],
           [['文档名称', '理工随身册 开发与维护手册'],
            ['适用应用', '理工随身册（包名 cn.hpu.suishouce）'],
-           ['代码基线', 'master 分支提交 5c2bcc4，基线 v1.1.4'],
+           ['代码基线', 'master 分支提交 f3efd77，基线 v1.1.5'],
            ['文档用途', '日常维护、版本升级、二次开发与故障排查'],
            ['读者对象', '作者本人及后续接手者'],
            ['维护方式', '随大版本更新，修改后同步升文档版本']],
@@ -398,6 +398,7 @@ add_table(doc, '表 8　桥能力对照',
            ['教务登录抓表', 'hpu.loginAndFetch()', '导入面板的「打开教务并登录」'],
            ['成绩抓取', 'hpu.fetchGrades()', '成绩页同步按钮'],
            ['实验课同步', 'hpu.lab()', '课表面板与首页的实验课入口'],
+           ['推送今日快照', 'hpu.pushWidget(payload)', '首页重绘时自动调用，驱动桌面小部件'],
            ['原生 HTTP', 'hpu.http(url)', '需要绕开 WebView 跨域时使用'],
            ['设备信息', 'hpu.info()', 'UA 策略与页面适配']],
           aligns=['center', 'left', 'left'], widths=[4.0, 6.0, 6.0])
@@ -437,6 +438,20 @@ add_table(doc, '表 11　版本校验的行为',
            ['本机版本高于最新 tag', '同样锁定', '发布前先在本地验证时会出现，属于预期']],
           aligns=['center', 'left', 'left'], widths=[6.0, 3.4, 6.6])
 
+h(doc, '3.7 今日课表小部件', 2)
+body(doc, '小部件是一张 4×3 的 App Widget，只做「今天」这一种。它不解析课表、不算周次，也不读 localStorage；原型把当天课程算成一份纯文本快照，经桥推给原生，原生只负责往 RemoteViews 里填字。这样「今天上哪几节」的判断始终只有一份代码，改课表逻辑不会出现网页与卡片两套口径。')
+body(doc, '推快照的时机是 renderHome 末尾：今天页任何一次重绘（切页签、翻周、导入课表、加课）都会走到那里，所以入口只需要挂一个点。快照带 dayKey（yyyy-MM-dd），原生渲染时先比对当天日期，跨天没开 App 就只显示「点一下打开 App，更新今日课表」，绝不把昨天的课当成今天的。')
+add_table(doc, '表 12　小部件快照字段',
+          ['字段', '含义', '备注'],
+          [['v / dayKey', '结构版本与快照日期', 'dayKey 不等于今天即视为过期'],
+           ['title / sub', '「第 N 周 · 周X」与月日', '周次取 CUR_WEEK，不取翻周值'],
+           ['status', 'list / empty / nodata', '有课、今天没课、还没导入课表'],
+           ['items[]', 't / n / r / now / lab', '时间、课名、教室、是否正在上、是否实验课'],
+           ['more', '超出行数以外的节数', '卡片最多 5 行，其余折叠成「另有 N 节」']],
+          aligns=['center', 'left', 'left'], widths=[4.4, 6.0, 5.6])
+body(doc, '原生存取走 TimetableStore（SharedPreferences 名为 timetable_widget，键 snapshot），TimetableWidget 在 onUpdate 里逐 id 渲染，onReceive 接 DATE_CHANGED、TIME_SET、TIMEZONE_CHANGED、BOOT_COMPLETED 后整批刷新；provider 里 updatePeriodMillis 设 30 分钟，作为「系统自己读一次缓存」的兜底——跨天后卡片会自动退化成提示态，正在上的高亮也能自己跟上。')
+body(doc, '示例课表不进卡片：原型判 hasTable 时把 S.demo 一起排除，没真导入之前卡片只说「还没导入课表」，避免拿示例课糊人。点击整卡用 PendingIntent 带 NEW_TASK + CLEAR_TOP 打开 MainActivity。')
+
 h(doc, '4 构建与发版', 1)
 h(doc, '4.1 版本号的两处同步', 2)
 body(doc, '版本号分布在三个地方：android/gradle.properties 的 versionName 与 versionCode、原型顶部的 APP_VERSION 与 APP_BUILD。手工改容易漏，统一用 tools/bump-version.js 处理，它会同时改文件并自动把 versionCode 加一。')
@@ -444,7 +459,7 @@ body(doc, 'APP_BUILD 记录构建日期，只用于展示与排查，不参与�
 
 h(doc, '4.2 资源打包脚本', 2)
 body(doc, 'tools/build-android-assets.js 负责把原型变成安卓能吃的 assets。它先按 chrome49 目标用 Babel 转译桥文件与页面脚本，再在页面最前面插入 hpu-native.js 的引用，最后写出 android/app/src/main/assets/index.html。没有 Babel 时会退回 esbuild，再不行就原样拷贝，并在日志里提示兼容性风险。')
-add_table(doc, '表 12　打包脚本做了什么',
+add_table(doc, '表 13　打包脚本做了什么',
           ['顺序', '动作', '产物'],
           [['1', '转译 android/bridge 四个文件', 'assets 下的同名文件'],
            ['2', '在原型最前插入桥引用', '保证 window.hpu 先存在'],
@@ -456,7 +471,7 @@ body(doc, '早期版本还会把 libs 下的 PDF 解析库一并拷进 assets。
 
 h(doc, '4.3 自动构建工作流', 2)
 body(doc, '工作流文件是 .github/workflows/android.yml，触发条件有两个：推送以 v 开头的 tag，或手动触发。运行环境是 ubuntu-latest，用 Temurin 17 与 Gradle 8.7，先装 Babel 再跑打包脚本，最后执行 assembleRelease 与 assembleDebug，分别上传两个产物。')
-add_table(doc, '表 13　工作流产出',
+add_table(doc, '表 14　工作流产出',
           ['产物名', '内容', '用途'],
           [['hpu-release-apk', 'release 变体 APK', '日常安装'],
            ['hpu-debug-apk', 'debug 变体 APK', '排查签名或安装异常'],
@@ -465,14 +480,14 @@ add_table(doc, '表 13　工作流产出',
 
 h(doc, '4.4 发版步骤', 2)
 body(doc, '按下面的顺序执行，任何一步失败都停在该步，不要跳步补做。')
-add_table(doc, '表 14　一次完整发版',
+add_table(doc, '表 15　一次完整发版',
           ['序号', '步骤', '命令或动作', '确认点'],
           [['1', '改代码并本地自查', 'node tools/check-syntax.js；必要时跑解析测试', '脚本块 0 报错'],
-           ['2', '升版本', 'node tools/bump-version.js 1.1.4', '打印新版本号与 versionCode'],
+           ['2', '升版本', 'node tools/bump-version.js 1.1.5', '打印新版本号与 versionCode'],
            ['3', '重打包资源', 'node tools/build-android-assets.js', 'index.html 体积与转译器正常'],
            ['4', '提交', 'git add -A 后 commit', '提交信息写清改了什么'],
            ['5', '推主干', 'git push origin master', '远端分支前进'],
-           ['6', '打 tag 并推送', 'git tag -a v1.1.4 -m 说明；git push origin v1.1.4', '触发工作流'],
+           ['6', '打 tag 并推送', 'git tag -a v1.1.5 -m 说明；git push origin v1.1.5', '触发工作流'],
            ['7', '等待构建', '查 actions/runs 的最新一条', 'status 为 completed 且 conclusion 为 success'],
            ['8', '取包并核验', '下载 hpu-release-apk 解压，确认 APK 体积', '与上次差异合理'],
            ['9', '落到交付位置', '复制到 dist 与桌面并命名', '文件名带版本号，便于回溯']],
@@ -488,7 +503,7 @@ body(doc, '回退只需要回到旧提交重新打 tag：把当前 tag 删除，
 h(doc, '5 功能实现说明', 1)
 h(doc, '5.1 课表导入入口', 2)
 body(doc, '导入面板在 1.1.0 做过一次收口，现在只有三个入口，顺序固定：导入 Word 在最前，其次导入 JSON，最后是教务页面手动导入。面板内自带五步教程，说明从教务取 Word 的完整路径。早期存在的 PDF、网页文件、粘贴框、油猴脚本下载四个入口与对应解析代码已全部删除，相关函数不再保留为隐藏兜底，避免死代码长期堆积。')
-add_table(doc, '表 15　导入入口',
+add_table(doc, '表 16　导入入口',
           ['入口', '输入', '解析方式', '适用场景'],
           [['导入课表 Word', '.docx', '自解 zip 读表格', '主流方式，教务导出后转存'],
            ['导入课表 JSON', '.json', '按契约字段读取', '脚本导出或手工整理'],
@@ -497,7 +512,7 @@ add_table(doc, '表 15　导入入口',
 
 h(doc, '5.2 Word 解析链', 2)
 body(doc, 'docx 本质是一个 zip 包，正文在 word/document.xml。解析分四步：先扫中央目录找到条目，再按本地头读出压缩流，然后按合并标记还原表格网格，最后把每个单元格交给统一的课程语法解析。')
-add_table(doc, '表 16　解析链上的函数',
+add_table(doc, '表 17　解析链上的函数',
           ['函数', '职责', '要点'],
           [['zipIndex', '扫 EOCD 建目录索引', '从文件尾反向找中央目录结束标记'],
            ['zipRead', '按索引取压缩流', 'method 0 直读，method 8 走 DecompressionStream'],
@@ -510,7 +525,7 @@ body(doc, '实测结果可作回归基准：仓库外那份教务导出的 docx 
 
 h(doc, '5.3 单元格语法与去重', 2)
 body(doc, '单元格文本的约定格式是：课程名（课程代码）（教师）（周次，教室），括号成对出现，中间用换行分隔。解析时按括号从右往左切，最后一段按逗号分成周次与教室，周次字符串交给 parseWrs 处理。')
-add_table(doc, '表 17　周次写法支持',
+add_table(doc, '表 18　周次写法支持',
           ['写法', '含义', '备注'],
           [['1-16', '第 1 到 16 周', '常规区间'],
            ['1 2 3 5 6', '离散值，空白分隔', '按周次逐个列出'],
@@ -521,7 +536,7 @@ body(doc, '去重键的规则是：有课程代码用代码作为键，没有则
 
 h(doc, '5.4 JSON 契约', 2)
 body(doc, 'JSON 导入与壳侧回传共用一套字段，仓库内的《课表数据契约v1.md》是权威定义，另有课表标准格式样例.json 可直接对照。改动这里要三处同步：契约文档、样例文件、原型内的解析函数。')
-add_table(doc, '表 18　JSON 主要字段',
+add_table(doc, '表 19　JSON 主要字段',
           ['字段', '类型', '说明'],
           [['n', '字符串', '课程名'],
            ['code', '字符串', '课程代码，缺省时唯一键退化'],
@@ -548,7 +563,7 @@ body(doc, '图书馆座位接的是 libseat 系统，在内嵌网页里登录后
 h(doc, '5.7 首页编排与学业倒计时', 2)
 body(doc, '首页顺序在 1.1.2 调整为：问候语、我的课表、学期进度、学业倒计时、成绩速览、宿舍电费、记事本、两个快捷入口。课表卡置于最上，是因为它承载当天的即时信息；倒计时紧随学期进度，属于中长期提醒。')
 body(doc, '倒计时数据存放在 S.countdown，每条只有名称与日期两个字段。渲染时先把今天零点作为基准，算出每条剩余天数并按日期排序：最近一个尚未到期的条目放大显示天数与名称，其余条目按日期逐行排列，已过期的显示为零天并标注已过。编辑面板支持增删改，保存时过滤掉名称为空或日期格式不合法的条目。')
-add_table(doc, '表 19　倒计时渲染规则',
+add_table(doc, '表 20　倒计时渲染规则',
           ['情形', '显示', '说明'],
           [['有未到期条目', '最近一条放大，其余列表', '放大区显示天数、名称、日期'],
            ['全部已过期', '最后一条放大并显示已过', '避免整块空白'],
@@ -557,7 +572,7 @@ add_table(doc, '表 19　倒计时渲染规则',
 
 h(doc, '6 已知限制', 1)
 body(doc, '下面这些限制是实测确认过的，不是待办事项。遇到相关问题先看这张表，避免重复踩坑。')
-add_table(doc, '表 20　限制与规避',
+add_table(doc, '表 21　限制与规避',
           ['现象', '原因', '规避方式'],
           [['扫描版 PDF 读不出文字', '无文字层', 'PDF 入口已下线，改走 Word'],
            ['Word 解压失败', '老 WebView 无 DecompressionStream', '改用教务登录导入'],
@@ -577,7 +592,7 @@ body(doc, '原型只有一份，改它就是改整个应用。四条底线要守
 body(doc, '样式集中在文件头部的 style 块，颜色走 CSS 变量与 data-theme 主题，新增元素优先复用已有类名，避免出现第二套视觉语言。')
 
 h(doc, '7.2 新增一张首页卡片', 2)
-add_table(doc, '表 21　新增卡片的动作清单',
+add_table(doc, '表 22　新增卡片的动作清单',
           ['序号', '动作', '注意点'],
           [['1', '在首页 section 里插入卡片容器', '位置决定曝光顺序，越靠上越常用'],
            ['2', '给出唯一 id，内部留数据挂载点', '渲染函数只改挂载点内容'],
@@ -589,7 +604,7 @@ add_table(doc, '表 21　新增卡片的动作清单',
 
 h(doc, '7.3 接入新的课表来源', 2)
 body(doc, '新的解析器只需产出符合契约的数组，不必重复实现周次、撞课、去重这些逻辑，因为它们都在 cellCourses 与后续流程里统一处理。接入点是导入面板新增一个入口，取到文件或文本后调解析函数，再把结果交给预览与写入。')
-add_table(doc, '表 22　接入契约',
+add_table(doc, '表 23　接入契约',
           ['环节', '输入', '输出', '责任方'],
           [['取文件', '用户选择', 'File 对象', '面板入口'],
            ['解析', 'File 或文本', '课程数组', '新解析器'],
@@ -600,7 +615,7 @@ add_table(doc, '表 22　接入契约',
 
 h(doc, '7.4 调试钩子与测试脚本', 2)
 body(doc, '原型在启动时把关键能力挂到 window.__campusParse，控制台可以直接调用，不必点界面。这个钩子只用于调试，不参与业务逻辑，可以整体删除而不影响功能。')
-add_table(doc, '表 23　调试能力',
+add_table(doc, '表 24　调试能力',
           ['能力', '用途', '典型用法'],
           [['docx', '把 File 解析成课程数组', '喂一份教务 Word，看条数与字段'],
            ['cell', '单格文本转课程', '验证某一行特殊写法'],
@@ -612,7 +627,7 @@ body(doc, '三个测试脚本各有分工：tools/_test-import.js 在 Node 里�
 
 h(doc, '7.5 兼容性约束', 2)
 body(doc, '目标是 Android 5 起可用，因此代码要能被 Babel 降到 chrome49 并真正运行。可选链、空值合并、类字段这类语法即使 Babel 能转，也建议少用；新 API 使用前先判断存在性，例如解压能力缺失时给出明确提示而不是抛异常。')
-add_table(doc, '表 24　兼容要点',
+add_table(doc, '表 25　兼容要点',
           ['项目', '约束', '原因'],
           [['脚本语法', '以 chrome49 为下限', '构建脚本按此目标转译'],
            ['解压', 'DecompressionStream 可能缺失', '老 WebView 不支持，需提示改用其他入口'],
@@ -623,7 +638,7 @@ add_table(doc, '表 24　兼容要点',
 
 h(doc, '8 运维与排错', 1)
 h(doc, '8.1 常见故障对照', 2)
-add_table(doc, '表 25　故障与处理',
+add_table(doc, '表 26　故障与处理',
           ['故障', '先查', '处理'],
           [['App 打开就锁屏', '远端 tag 与本机版本', '装最新包，或核对 tag 是否已推'],
            ['课表导入后空', '解析脚本对样例的结果', '确认文件是教务导出的个人课表'],
@@ -631,7 +646,8 @@ add_table(doc, '表 25　故障与处理',
            ['页面整体白屏', 'UA 策略与视口注入', '只在教务用桌面 UA'],
            ['构建失败', '工作流日志的最后一步', '多为依赖安装或 Gradle 版本问题'],
            ['覆盖安装被拒', 'versionCode 是否已增', '升版本后重新出包'],
-           ['电费页读不到余额', '电费站是否可访问', '校外网络可能不通，属预期']],
+           ['电费页读不到余额', '电费站是否可访问', '校外网络可能不通，属预期'],
+           ['小部件显示提示而不显示课', '当天是否打开过 App；是否仍在示例课表', '打开 App 走一次首页即推送；导入真实课表后再看']],
           aligns=['center', 'left', 'left'], widths=[5.0, 5.4, 5.6])
 
 h(doc, '8.2 数据与隐私', 2)
@@ -662,7 +678,7 @@ add_table(doc, '表 A.1　常量与地址速查',
 h(doc, '附录 B 命令速查', 1)
 add_table(doc, '表 B.1　常用命令',
           ['用途', '命令'],
-          [['升版本', 'node tools/bump-version.js 1.1.4'],
+          [['升版本', 'node tools/bump-version.js 1.1.5'],
            ['重打包资源', 'node tools/build-android-assets.js'],
            ['语法检查', 'node tools/check-syntax.js'],
            ['离线解析测试', 'node tools/_test-import.js docx 路径\\document.xml'],
@@ -686,7 +702,8 @@ add_table(doc, '表 C.1　版本演进',
            ['1.1.1', '学业倒计时挂到首页，最近一条放大'],
            ['1.1.2', '首页顺序调整，我的课表置顶'],
            ['1.1.3', '新增宣纸墨浅色主题；生活服务小程序壳内直跳；教务课表改为页面手动导入；构建与发版说明对齐文档'],
-           ['1.1.4', '实验课入口改走统一认证并自动进实验教学→实验课表（与桌面端一致）；实验课网格红色描边与名字简写；成绩页改为按教务数据派生并收纳筛选（空态、抽屉、类别多选）；界面去掉实现与隐私类小字']],
+           ['1.1.4', '实验课入口改走统一认证并自动进实验教学→实验课表（与桌面端一致）；实验课网格红色描边与名字简写；成绩页改为按教务数据派生并收纳筛选（空态、抽屉、类别多选）；界面去掉实现与隐私类小字'],
+           ['1.1.5', '新增今日课表桌面小部件（4×3 App Widget）：原型算当天快照推给原生，RemoteViews 只填字；跨天或未导入时给提示态，示例课表不进卡片']],
           aligns=['center', 'left'], widths=[3.6, 12.4])
 
 doc.save(OUT)
