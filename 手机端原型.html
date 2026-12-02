@@ -383,6 +383,11 @@ body{
 /* 排序收成一行：一个按钮 + 命中门数 */
 .sortbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .sortbar .more{font-size:10px;color:var(--dim)}
+.gtoolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gtoolbar .more{margin-left:auto;font-size:10px;color:var(--dim)}
+.gtoolbar .fbtn{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.grp-label{font-size:11px;color:var(--dim);margin:14px 0 8px;letter-spacing:1px}
+.gfilter .chips{margin-bottom:4px}
 .sortitem{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 14px;margin-bottom:8px;
   border-radius:10px;border:1px solid rgba(var(--blue-rgb), 0.28);background:rgba(var(--blue-rgb), 0.06);
   color:var(--text);font-size:13px;font-family:inherit;text-align:left}
@@ -885,7 +890,7 @@ html[data-theme="ink"]{
       <div class="quick2">
         <div class="qcard" data-go="library">
           <div class="qico">🪑</div>
-          <h4>图书馆座位</h4><p>预约 · 本机记录</p>
+          <h4>图书馆座位</h4><p>预约记录</p>
         </div>
         <div class="qcard" data-go="card">
           <div class="qico" style="background:rgba(127,231,255,.15)">💳</div>
@@ -936,10 +941,9 @@ html[data-theme="ink"]{
       </div>
 
       <button class="btn solid" id="importCourse" style="margin-top:4px">导入课表</button>
-      <div class="notice" style="text-align:center">本地解析：Word(.docx) / JSON；也可在教务页面登录后手动导入，导入后写入本机缓存</div>
+      <div class="notice" style="text-align:center">Word(.docx) / JSON，也可在教务页面登录后手动导入</div>
       <button class="btn ghost" id="openJw1">统一认证登录 · 手动导入课表</button>
       <button class="btn ghost" id="ttLab" style="margin-top:8px">同步实验课（统一认证）</button>
-      <div class="notice" style="text-align:center">实验课从 sj.hpu.edu.cn 的实验课列表抓，单独一层存：总课表重导不会冲掉它</div>
     </section>
 
     <!-- ============ 成绩 ============ -->
@@ -959,7 +963,7 @@ html[data-theme="ink"]{
             <div class="kv"><span>不及格</span><b id="gpaFail" style="color:var(--cyan)">0 门</b></div>
           </div>
         </div>
-        <div class="notice" id="gradeSrcNote">还没从教务取过成绩，下面是本地示例。点「同步成绩」会用同一套统一认证登录，把成绩表读回来，超过一页会自动翻页。</div>
+        <div class="notice" id="gradeSrcNote">还没同步成绩。点「同步成绩」登录教务后，学期、绩点、分布和趋势会按你自己的课自动生成。</div>
         <div class="btn-row" style="margin-top:10px">
           <button class="btn solid sm" id="gradeSync">同步成绩</button>
           <button class="btn ghost sm" id="gradeOpenJw">打开教务页面</button>
@@ -967,22 +971,20 @@ html[data-theme="ink"]{
         <div class="notice" id="gradeSyncNote" style="margin-top:8px"></div>
       </div>
 
-      <div class="chips" id="termChips"></div>
-      <div class="chips" id="catChips"></div>
+      <div class="gtoolbar">
+        <button class="chip-b fbtn" id="gradeFilterBtn">筛选</button>
+        <button class="chip-b" id="sortBtn">排序：按学期</button>
+        <span class="more" id="gradeHitNote">当前 0 门</span>
+      </div>
       <div class="gsearch" id="gradeSearchWrap">
         <span class="ic">搜</span>
         <input id="gradeSearch" placeholder="课程名，可与上面的筛选叠加">
         <span class="clr" id="gradeSearchClr">清空</span>
       </div>
-      <div class="sortbar">
-        <button class="chip-b" id="sortBtn">排序：按学期</button>
-        <span class="more" id="gradeHitNote">当前 8 门</span>
-      </div>
 
       <div class="card">
         <div class="card-title"><h2>分数段分布</h2><span class="more">按学分占比</span></div>
         <div id="distBars"></div>
-        <div class="notice" id="distNote" style="margin:8px 0 0;display:none">等级制成绩按「优秀 95 / 良好 85 / 中等 75 / 及格 65」折算后参与均分与分布。</div>
       </div>
 
       <div class="card">
@@ -1002,17 +1004,16 @@ html[data-theme="ink"]{
     <section class="screen" id="s-library">
       <div class="card">
         <div class="card-title"><h2>座位预约</h2><span class="more">seatlib.hpu.edu.cn</span></div>
-        <div class="notice" style="margin:0 0 10px">学校用的是利昂座位预约系统：选馆 → 选区域 → 点座位 → 选开始和结束时间 → 立即预约。登录走统一身份认证，和教务同一个账号；初始密码是「HPU+身份证后 6 位+$!」。</div>
+        <div class="notice" style="margin:0 0 10px">选馆 → 选区域 → 点座位 → 选开始和结束时间 → 立即预约。登录用统一身份认证账号；初始密码是「HPU+身份证后 6 位+$!」。</div>
         <div class="btn-row">
           <button class="btn solid sm" id="openSeat">应用内打开预约系统</button>
           <button class="btn ghost sm" id="seatHelp">预约规则</button>
         </div>
-        <div class="notice" id="seatStateNote" style="margin-top:10px">会话和教务共用一份：在壳里登过一次教务，这里一般不用再登。</div>
       </div>
 
       <div class="card">
-        <div class="card-title"><h2>我记的座位</h2><span class="more">只存本机</span></div>
-        <div class="notice" style="margin:0 0 10px">预约记录只在 seatlib 里。这里可以随手记下座位和时段，自己核对用，不上传。</div>
+        <div class="card-title"><h2>我记的座位</h2></div>
+        <div class="notice" style="margin:0 0 10px">这里随手记下座位和时段，自己核对用。</div>
         <div class="field"><span>座位</span><input id="libSeatIn" placeholder="如 六楼自习区 239"></div>
         <div class="field"><span>时段</span><input id="libSlotIn" placeholder="如 11-27 07:30-11:30"></div>
         <div class="btn-row">
@@ -1031,7 +1032,7 @@ html[data-theme="ink"]{
     <!-- ============ 宿舍：生活 + 用电 ============ -->
     <section class="screen" id="s-power">
       <h2 class="hello">宿舍</h2>
-      <p class="hello-sub">生活服务 · 用电查询 · 只做入口与只读</p>
+      <p class="hello-sub">生活服务 · 用电查询</p>
 
       <div class="card">
         <div class="card-title"><h2>生活</h2><span class="more">支付宝小程序</span></div>
@@ -1057,17 +1058,16 @@ html[data-theme="ink"]{
             <div class="direct">直达<br>专属码</div>
           </div>
         </div>
-        <div class="notice" style="margin:10px 0 0">点卡片跳到支付宝里对应的小程序，第一次用要在那边自己登录，充值扣费都在他们系统里完成。本 App 只做入口，不存账号、不读专属码。</div>
+        <div class="notice" style="margin:10px 0 0">点卡片跳到支付宝对应小程序，第一次需在那边登录。</div>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 4px 10px">
         <h2 style="font-size:16px;color:#fff">宿舍用电</h2>
-        <span style="font-size:11px;color:var(--dim)">免登录 · 只读</span>
       </div>
 
       <div class="card">
         <div class="card-title"><h2>实时余额与记录</h2><span class="more" id="pwSyncAt"></span></div>
-        <div class="notice" id="pwTip">在本 App 里选楼栋、楼层、房间，即可查到照明/空调剩余电量和近期用电记录；充值请走下方一卡通入口，本 App 不接触支付信息。选择会记住，下次打开自动回查。</div>
+        <div class="notice" id="pwTip">选楼栋、楼层、房间，即可查到剩余电量和近期用电记录；充值走下方一卡通入口。</div>
         <div class="field"><span>楼栋</span><select id="pwBuilding"></select></div>
         <div class="field"><span>楼层</span><select id="pwFloor"></select></div>
         <div class="field"><span>房间</span><select id="pwRoom"></select></div>
@@ -1082,7 +1082,7 @@ html[data-theme="ink"]{
 
       <div class="card">
         <div class="card-title"><h2>原站入口</h2><span class="more">学校查询页</span></div>
-        <div class="notice" id="pwOpenHint">也可以在应用内直接打开学校电费查询页，自己选楼栋楼层房间查看；该页只做只读查询，充值仍需到一卡通完成。</div>
+        <div class="notice" id="pwOpenHint">也可在应用内打开学校电费查询页，选楼栋楼层房间查看；充值到一卡通完成。</div>
         <div class="btn-row">
           <button class="btn ghost sm" id="pwOpen">应用内打开电费原页</button>
         </div>
@@ -1096,31 +1096,29 @@ html[data-theme="ink"]{
           <div class="big">理</div>
           <div>
             <h3>理工随身册 · 通用版</h3>
-            <p>课表 / 成绩 / 电费 / 座位，数据只存本机</p>
-            <span class="tagx">不收集账号</span>
+            <p>课表 / 成绩 / 电费 / 座位</p>
           </div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-title"><h2>外观</h2><span class="more">点色块立即生效</span></div>
-        <div class="notice" style="margin:0 0 12px">只改配色，不动数据；选好的主题记在本机，下次打开还是它。</div>
         <div class="theme-swatches" id="themeSwatches"></div>
       </div>
 
       <div class="card">
-        <div class="card-title"><h2>数据来源</h2><span class="more">默认 App 内处理 · 跳转可选</span></div>
+        <div class="card-title"><h2>数据来源</h2></div>
         <div class="menu">
           <div class="l"><span class="dot"></span>综合教务（课表 / 成绩）</div>
-          <div class="v">成绩可同步 · 课表导入本机</div>
+          <div class="v">成绩可同步 · 课表导入</div>
         </div>
         <div class="menu">
           <div class="l"><span class="dot" style="background:var(--blue);box-shadow:0 0 8px var(--blue)"></span>电费查询（余额 / 记录）</div>
-          <div class="v">只看不改 · 免登录</div>
+          <div class="v">免登录</div>
         </div>
         <div class="menu">
           <div class="l"><span class="dot" style="background:var(--purple);box-shadow:0 0 8px var(--purple)"></span>图书馆座位预约</div>
-          <div class="v">粘贴/示例 · 本机缓存</div>
+          <div class="v">粘贴/示例</div>
         </div>
         <div class="menu">
           <div class="l"><span class="dot" style="background:var(--pink);box-shadow:0 0 8px var(--pink)"></span>一卡通（完美校园）</div>
@@ -1130,12 +1128,11 @@ html[data-theme="ink"]{
           <div class="l"><span class="dot" style="background:var(--gold);box-shadow:0 0 8px var(--gold)"></span>校外访问（VPN）</div>
           <div class="v">按需提示</div>
         </div>
-        <div class="notice">同步一次 → 写入本机缓存 → 之后启动直接读缓存，不再打开网页；需要最新数据时再同步一次。</div>
+        <div class="notice">需要最新数据时再同步一次。</div>
       </div>
 
       <div class="card">
         <div class="card-title"><h2>课表数据</h2><span class="more">标准 JSON · 可备份</span></div>
-        <div class="notice">导出的是 App 内部统一格式（含 code、p1/p2、wrs 周次表），壳抓到教务后也按这份格式写入，两边不用维护两套解析。</div>
         <div class="btn-row" style="margin-top:10px">
           <button class="btn solid sm" id="exportJson">导出课表 JSON</button>
           <button class="btn ghost sm" id="importJson">从 JSON 恢复</button>
@@ -1164,11 +1161,10 @@ html[data-theme="ink"]{
       <div class="card">
         <div class="card-title"><h2>生活</h2><span class="more">支付宝小程序</span></div>
         <div class="menu" data-go="power"><div class="l"><span class="dot" style="background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></span>洗澡 / 饮水 / 洗衣 / 快递</div><div class="v">宿舍页 ›</div></div>
-        <div class="notice">这四家都在支付宝里有官方小程序，点进去会跳到支付宝；入口收在「宿舍」页顶部，本 App 只做入口，不登录、不存账号、不代收费用。</div>
       </div>
 
       <div style="text-align:center;font-size:10px;color:var(--dim);padding:8px 0 4px">
-        <span id="footVer">v1.0.0</span> · 刷子制作 · 非官方 · 数据只存本机
+        <span id="footVer">v1.0.0</span> · 刷子制作 · 非官方
       </div>
     </section>
   </div>
@@ -1218,14 +1214,12 @@ html[data-theme="ink"]{
         <p class="login-hint">看不清就点验证码图片换一张。</p>
 
         <button class="btn mint full" id="loginSubmit" style="margin-top:22px">登录</button>
-        <p class="login-note">密码只在这次登录里用一次，不保存、不写日志。登录成功后会话交给应用内的网页使用。</p>
       </div>
 
       <div id="loginShellBody" style="display:none">
-        <p class="login-note" style="margin-top:0;margin-bottom:18px">App 会打开学校页面的真实登录窗口：在窗口里登录后，自己点「课程与成绩 → 课程表」进到课表页，再点窗口顶部的「导入」读取当前课表。密码不经过本应用。</p>
+        <p class="login-note" style="margin-top:0;margin-bottom:18px">App 会打开学校页面的真实登录窗口：在窗口里登录后，点「课程与成绩 → 课程表」进到课表页，再点窗口顶部的「导入」读取当前课表。</p>
         <button class="btn mint full" id="shellLoginBtn">打开教务页面，手动导入课表</button>
-        <p class="login-note" style="margin:10px 0 0">教学平台（实验课）那条链路已停用。教务课表里没有的实验课，直接在课表页用「＋ 手动添加课」补上。</p>
-        <button class="btn ghost full" id="shellClearBtn" style="margin-top:12px">清除本机登录会话</button>
+        <button class="btn ghost full" id="shellClearBtn" style="margin-top:12px">清除登录会话</button>
       </div>
     </div>
   </div>
@@ -1295,9 +1289,9 @@ html[data-theme="ink"]{
   const wvHost = u => { try{ return new URL(u).hostname; }catch(e){ return u; } };
   // 已实测禁止被第三方页面嵌入的站点（X-Frame-Options / frame-ancestors）
   const WV_BLOCKED = {
-    [LINKS.jw]: '教务系统禁止被第三方页面嵌入（X-Frame-Options: SAMEORIGIN），网页原型内无法直接登录并读取课表；需在原生 App 的 WebView 壳内完成登录态注入与回传。',
-    [LINKS.cas]: '统一身份认证与教务系统禁止被第三方页面嵌入（X-Frame-Options: SAMEORIGIN）；在桌面壳的应用内窗口里登录即可，这里只做浏览，不读取课表或成绩。',
-    [LINKS.seat]: '座位预约系统（seatlib）同样限定自身页面引用（X-Frame-Options: SAMEORIGIN），登录走统一身份认证。原生壳里可以直接内嵌并保留登录态；网页原型下请点「在浏览器打开」完成预约。'
+    [LINKS.jw]: '教务系统无法在网页预览里直接登录读取课表，请在 App 内打开。',
+    [LINKS.cas]: '统一身份认证请在 App 内的应用窗口里登录。',
+    [LINKS.seat]: '座位预约请点「在浏览器打开」完成预约。'
   };
   function openWebview(url, title){
     curWvUrl = url;
@@ -1382,7 +1376,7 @@ html[data-theme="ink"]{
     zone: '南校区',
     gradeReal: [],          // 从教务同步来的真实成绩
     gradeSyncAt: '',
-    gradeCat: '全部',        // 成绩分析：类别筛选
+    gradeCats: [],          // 成绩分析：类别多选筛选
     gradeSort: 'term',       // 成绩分析：排序方式
     gradeQ: '',              // 成绩分析：课程名搜索
     countdown: [
@@ -1390,8 +1384,7 @@ html[data-theme="ink"]{
       {n:'四六级考试', d:'2026-12-19'},
       {n:'寒假开始', d:'2027-01-25'},
     ],
-    terms: ['全部', '26秋', '26春', '25秋', '25春'],
-    term: '26春',
+    term: '全部',
   };
 
   /* ---------- 示例课表（只看，不动数据；第一次真实导入整份替换） ---------- */
@@ -1523,13 +1516,12 @@ html[data-theme="ink"]{
     openSheet(`
       <h3>使用说明</h3>
       <div style="font-size:12.5px;line-height:2;color:var(--text)">
-        1. 先在首页填好学号、姓名、密码；只保存学号和姓名，密码不落盘。<br>
+        1. 先在首页填好学号、姓名、密码。<br>
         2. 课表：课表页「导入课表」支持 Word(.docx) / JSON，也可走教务系统登录自动取回。<br>
-        3. 成绩：成绩页点同步，从教务抓取，自动翻页，结果存本机。<br>
-        4. 生活：在「宿舍」页最上面的「生活」卡片里。洗澡、饮水、洗衣、快递四个小程序，点一下跳到支付宝对应小程序；第一次用要在那边自己登录一次。快递卡直达「我的专属码」，出示条码取件。本 App 只做入口，不存账号、不读专属码、不代收费用。<br>
-        5. 电费：同一个宿舍页，在「宿舍用电」下面选楼栋楼层房间读余额；只读，不代收充值。<br>
-        6. 座位：图书馆页打开座位系统，登录后选座。<br>
-        7. 数据都在本机缓存里；换手机重新填写即可，卸载后清空。
+        3. 成绩：成绩页点同步，从教务抓取。<br>
+        4. 生活：在「宿舍」页最上面的「生活」卡片里。洗澡、饮水、洗衣、快递四个小程序，点一下跳到支付宝对应小程序；第一次用要在那边自己登录一次。快递卡直达「我的专属码」，出示条码取件。<br>
+        5. 电费：同一个宿舍页，在「宿舍用电」下面选楼栋楼层房间读余额；充值到一卡通完成。<br>
+        6. 座位：图书馆页打开座位系统，登录后选座。
       </div>
       <button class="btn solid" id="helpOk" style="margin-top:12px">知道了</button>
     `);
@@ -1563,7 +1555,7 @@ html[data-theme="ink"]{
       <div style="font-size:12.5px;line-height:2;color:var(--text);margin-top:10px">
         ${n.items.map(t => '· ' + t).join('<br>')}
       </div>
-      ${firstSee ? '<div class="notice" style="margin-top:10px">这台手机上第一次看到这个版本，之后不再自动弹出，随时可以在「关于与帮助 › 更新说明」里查看。</div>' : ''}
+      ${firstSee ? '<div class="notice" style="margin-top:10px">可在「关于与帮助 › 更新说明」里查看。</div>' : ''}
       <button class="btn solid" id="notesOk" style="margin-top:12px">知道了</button>
     `);
     $('#notesOk').addEventListener('click', () => { closeSheet(); markNotesSeen(); });
@@ -2854,7 +2846,6 @@ html[data-theme="ink"]{
         <select id="fDay">${WEEK_NAME.map((n,i)=>`<option value="${i+1}" ${i+1===curDay?'selected':''}>周${n}</option>`).join('')}</select>
       </div>
       <button class="btn solid" id="fSubmit" style="margin-top:8px">保存到课表</button>
-      <div class="notice">原型仅本地保存；正式版会同步到教务移动端。</div>
     `);
     $('#fSubmit').addEventListener('click', () => {
       const n = $('#fName').value.trim();
@@ -2898,15 +2889,6 @@ html[data-theme="ink"]{
   }
   const realTerms = () => [...new Set((S.gradeReal || []).map(g => g.term))].filter(Boolean).sort().reverse();
 
-  function renderTermChips(){
-    const real = (S.gradeReal || []).length;
-    const terms = real ? ['全部', ...realTerms()] : S.terms;
-    $('#termChips').innerHTML = terms.map(t => {
-      const label = t === '全部' ? '全部学期' : (real ? termText(t) : t);
-      return `<button class="chip-b ${t === S.term ? 'on' : ''}" data-term="${t}">${label}</button>`;
-    }).join('');
-  }
-
   /* ---------- 成绩分析：分类归一化 / 筛选 / 排序 / 分布 ---------- */
   const CAT_CHIPS = ['全部', '专业课', '通识公共', '选修', '实践', '其他'];
   const SORTS = [
@@ -2926,8 +2908,7 @@ html[data-theme="ink"]{
     if(/英语|体育|思政|马克思|毛泽东|近现代史|思想道德|军事|形势与政策|大学语文/.test(name)) return '通识公共';
     return '其他';
   }
-  function catPass(chip, bucket, g){
-    if(chip === '全部') return true;
+  function matchCat(chip, bucket, g){
     if(chip === '专业课') return bucket === '专业必修' || bucket === '专业选修';
     if(chip === '通识公共') return bucket === '通识公共';
     if(chip === '选修') return /选修|限选|任选/.test(String(g.attr || ''));
@@ -2935,38 +2916,56 @@ html[data-theme="ink"]{
     if(chip === '其他') return bucket === '其他';
     return true;
   }
-  // 教务数据和内置示例数据统一成一种形状，后面只走一条渲染路
+  function catPass(cats, bucket, g){
+    if(!cats || !cats.length) return true;
+    return cats.some(chip => matchCat(chip, bucket, g));
+  }
   // gradeAll() 不按学期过滤，学期趋势要用全量；gradeBase() 再按当前学期筛
   function gradeAll(){
-    const real = S.gradeReal || [];
-    if(real.length){
-      return real.map(g => ({
-        name: g.name, credit: g.credit || 0, raw: g.final || g.score || '',
-        term: g.term, termLabel: termText(g.term),
-        cat: g.cat || '', attr: g.attr || '', code: g.code || '', gpa: g.gpa || 0
-      }));
-    }
-    const out = [];
-    Object.keys(S.grades).forEach(t => (S.grades[t] || []).forEach(g => out.push({
-      name: g.n, credit: g.c || 0, raw: String(g.s), term: t, termLabel: t,
-      cat: g.cat || '', attr: g.attr || '', code: g.code || '', gpa: GPA_MAP(g.s)
-    })));
-    return out;
+    return (S.gradeReal || []).map(g => ({
+      name: g.name, credit: g.credit || 0, raw: g.final || g.score || '',
+      term: g.term, termLabel: termText(g.term),
+      cat: g.cat || '', attr: g.attr || '', code: g.code || '', gpa: g.gpa || 0
+    }));
   }
   function gradeBase(){
     const all = gradeAll();
-    if((S.gradeReal || []).length){
-      const terms = realTerms();
-      if(S.term !== '全部' && !terms.includes(S.term)) S.term = '全部';
-    }
+    const terms = realTerms();
+    if(S.term !== '全部' && !terms.includes(S.term)) S.term = '全部';
     return S.term === '全部' ? all : all.filter(g => g.term === S.term);
   }
 
-  function renderCatChips(){
-    const cur = S.gradeCat || '全部';
-    $('#catChips').innerHTML = CAT_CHIPS.map(c =>
-      `<button class="chip-b ${c === cur ? 'on' : ''}" data-cat="${c}">${c}</button>`).join('');
+  function gradeFilterParts(){
+    const parts = [];
+    if(S.term !== '全部') parts.push(termText(S.term));
+    const cats = S.gradeCats || [];
+    if(cats.length) parts.push(cats.join('、'));
+    return parts;
   }
+  function gradeFilterHTML(){
+    const terms = ['全部', ...realTerms()];
+    const cats = S.gradeCats || [];
+    const curSort = S.gradeSort || 'term';
+    return `
+      <div class="gfilter">
+        <h3>筛选与排序</h3>
+        <div class="grp-label">学期</div>
+        ${terms.map(t => `<button class="sortitem" data-gterm="${t}"><span>${t === '全部' ? '全部学期' : termText(t)}</span><span class="tick">${t === S.term ? '✓' : ''}</span></button>`).join('')}
+        <div class="grp-label">课程类别（可多选）</div>
+        <div class="chips">${CAT_CHIPS.map(c => {
+          const on = cats.includes(c);
+          return `<button class="chip-b ${on ? 'on' : ''}" data-gcat="${c}">${c}</button>`;
+        }).join('')}</div>
+        <div class="grp-label">排序</div>
+        ${SORTS.map(s => `<button class="sortitem ${s.k === curSort ? 'on' : ''}" data-gsort="${s.k}"><span>${s.n}</span><span class="tick">${s.k === curSort ? '✓' : ''}</span></button>`).join('')}
+        <div class="btn-row" style="margin-top:16px">
+          <button class="btn ghost sm" id="gfilterReset">重置</button>
+          <button class="btn solid sm" id="gfilterDone">完成</button>
+        </div>
+      </div>`;
+  }
+  function openGradeFilter(){ openSheet(gradeFilterHTML()); }
+
   function renderSortBar(count){
     const cur = S.gradeSort || 'term';
     const it = SORTS.find(s => s.k === cur) || SORTS[0];
@@ -3028,18 +3027,17 @@ html[data-theme="ink"]{
       ${grid}
       <polyline points="${pts}" fill="none" stroke="var(--cyan)" stroke-width="1.6" stroke-linejoin="round"/>
       ${dots}
-    </svg>
-    <div class="notice" style="margin:6px 0 0">按学期把学分加权均分连起来，纵轴 ${lo}–${hi}；等级制成绩按上表口径折算。</div>`;
+    </svg>`;
   }
 
   function renderGrades(){
     const base = gradeBase();
     const q = String(S.gradeQ || '').trim().toLowerCase();
-    const chip = S.gradeCat || '全部';
+    const cats = S.gradeCats || [];
 
     const list = base
       .map(g => Object.assign(g, { score: scoreNum(g.raw), bucket: catBucket(g) }))
-      .filter(g => catPass(chip, g.bucket, g))
+      .filter(g => catPass(cats, g.bucket, g))
       .filter(g => !q || String(g.name).toLowerCase().includes(q));
 
     const sortKey = S.gradeSort || 'term';
@@ -3060,16 +3058,24 @@ html[data-theme="ink"]{
     const avg = sc ? scored.reduce((a, g) => a + g.credit * g.score, 0) / sc : 0;
     const goodPct = sc ? scored.filter(g => g.score >= 80).reduce((a, g) => a + g.credit, 0) / sc * 100 : 0;
     const fail = list.filter(g => g.score >= 0 && g.score < 60).length;
+    const real = S.gradeReal || [];
+    const empty = !real.length;
 
-    $('#gpaVal').textContent = gpa.toFixed(2);
-    $('#gpaCredit').textContent = credit.toFixed(1);
-    $('#gpaAvg').textContent = sc ? avg.toFixed(1) : '—';
+    $('#gpaVal').textContent = empty ? '—' : gpa.toFixed(2);
+    $('#gpaCredit').textContent = empty ? '—' : credit.toFixed(1);
+    $('#gpaAvg').textContent = empty ? '—' : (sc ? avg.toFixed(1) : '—');
     $('#gpaCount').textContent = list.length + ' 门';
-    $('#gpaGood').textContent = sc ? goodPct.toFixed(1) + '%' : '—';
+    $('#gpaGood').textContent = empty ? '—' : (sc ? goodPct.toFixed(1) + '%' : '—');
     $('#gpaFail').textContent = fail + ' 门';
     $('#gpaFail').style.color = fail ? 'var(--danger)' : 'var(--cyan)';
-    const termLabel = S.term === '全部' ? '全部学期' : ((S.gradeReal || []).length ? termText(S.term) : S.term);
-    $('#gpaTermLabel').textContent = chip === '全部' ? termLabel : termLabel + ' · ' + chip;
+    const termLabel = S.term === '全部' ? '全部学期' : termText(S.term);
+    $('#gpaTermLabel').textContent = cats.length ? termLabel + ' · ' + cats.join('、') : termLabel;
+    const fparts = gradeFilterParts();
+    const fbtn = $('#gradeFilterBtn');
+    if(fbtn){
+      fbtn.textContent = fparts.length ? '筛选：' + fparts.join(' · ') : '筛选';
+      fbtn.classList.toggle('on', !!fparts.length);
+    }
     const pct = Math.max(0, Math.min(100, gpa / 4 * 100));
     $('#gpaRing').style.background = `conic-gradient(var(--cyan) 0 ${pct}%,rgba(var(--track-rgb), 0.65) ${pct}% 100%)`;
 
@@ -3100,7 +3106,7 @@ html[data-theme="ink"]{
     // 学期趋势用全量学期（不受学期 chip 影响），但跟随类别筛选和搜索
     const trendRows = gradeAll()
       .map(g => Object.assign(g, { score: scoreNum(g.raw), bucket: catBucket(g) }))
-      .filter(g => catPass(chip, g.bucket, g))
+      .filter(g => catPass(cats, g.bucket, g))
       .filter(g => !q || String(g.name).toLowerCase().includes(q));
     renderTrend(trendRows);
 
@@ -3114,14 +3120,13 @@ html[data-theme="ink"]{
       </div>`;
     }).join('') : `<div class="notice" style="margin:0;text-align:center">没有匹配的课程，换个关键词或筛选项试试</div>`;
 
-    const real = S.gradeReal || [];
     $('#gradeSrcNote').textContent = real.length
       ? `成绩来自教务同步，共 ${real.length} 门；绩点按教务给的数值按学分加权。`
-      : '还没从教务取过成绩，下面是本地示例。点「同步成绩」会用同一套统一认证登录，把成绩表读回来，超过一页会自动翻页。';
+      : '还没同步成绩。点「同步成绩」登录教务后，学期、绩点、分布和趋势会按你自己的课自动生成。';
     const at = S.gradeSyncAt ? new Date(S.gradeSyncAt) : null;
     $('#gradeSyncNote').textContent = at && !isNaN(at)
-      ? `上次同步：${at.getMonth() + 1}月${at.getDate()}日 ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} · 数据只存本机`
-      : '数据只存本机，不会上传。';
+      ? `上次同步：${at.getMonth() + 1}月${at.getDate()}日 ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`
+      : '';
 
     // 记住用户上次的筛选：输入框回填
     const inp = $('#gradeSearch');
@@ -3129,37 +3134,38 @@ html[data-theme="ink"]{
     const wrap = $('#gradeSearchWrap');
     if(wrap) wrap.classList.toggle('has', !!String(S.gradeQ || '').length);
 
-    renderTermChips();
-    renderCatChips();
     renderSortBar(list.length);
     if(typeof renderHomeGrades === 'function') renderHomeGrades();
   }
 
-  $('#termChips').addEventListener('click', e => {
-    const b = e.target.closest('button'); if(!b) return;
-    S.term = b.dataset.term;
-    renderGrades();
-  });
-  $('#catChips').addEventListener('click', e => {
-    const b = e.target.closest('button'); if(!b) return;
-    S.gradeCat = b.dataset.cat;
-    renderGrades(); persist();
-  });
-  $('#sortBtn').addEventListener('click', () => {
-    const cur = S.gradeSort || 'term';
-    openSheet(`
-      <h3>排序方式</h3>
-      ${SORTS.map(s => `<button class="sortitem ${s.k === cur ? 'on' : ''}" data-sort="${s.k}">
-        <span>${s.n}</span><span class="tick">${s.k === cur ? '✓' : ''}</span>
-      </button>`).join('')}
-    `);
-  });
+  $('#gradeFilterBtn').addEventListener('click', openGradeFilter);
+  $('#sortBtn').addEventListener('click', openGradeFilter);
   $('#sheetBody').addEventListener('click', e => {
-    const b = e.target.closest('.sortitem'); if(!b) return;
-    S.gradeSort = b.dataset.sort;
-    closeSheet();
-    renderGrades();
-    persist();
+    const gterm = e.target.closest('[data-gterm]');
+    if(gterm){
+      S.term = gterm.dataset.gterm;
+      openSheet(gradeFilterHTML()); renderGrades(); persist(); return;
+    }
+    const gcat = e.target.closest('[data-gcat]');
+    if(gcat){
+      const c = gcat.dataset.gcat;
+      let cats = (S.gradeCats || []).slice();
+      if(c === '全部'){ cats = []; }
+      else if(cats.includes(c)){ cats = cats.filter(x => x !== c); }
+      else { cats.push(c); }
+      S.gradeCats = cats;
+      openSheet(gradeFilterHTML()); renderGrades(); persist(); return;
+    }
+    const gsort = e.target.closest('[data-gsort]');
+    if(gsort){
+      S.gradeSort = gsort.dataset.gsort;
+      closeSheet(); renderGrades(); persist(); return;
+    }
+    if(e.target.closest('#gfilterReset')){
+      S.term = '全部'; S.gradeCats = []; S.gradeSort = 'term';
+      openSheet(gradeFilterHTML()); renderGrades(); persist(); return;
+    }
+    if(e.target.closest('#gfilterDone')){ closeSheet(); return; }
   });
   $('#gradeSearch').addEventListener('input', e => {
     S.gradeQ = e.target.value;
@@ -3214,7 +3220,7 @@ html[data-theme="ink"]{
   });
   $('#libRecClear').addEventListener('click', () => {
     if(!(S.libHistory || []).length){ toast('本来就是空的'); return; }
-    if(!confirm('清空本机记的座位？')) return;
+    if(!confirm('清空记的座位？')) return;
     S.libHistory = []; renderHistory(); persist(); toast('已清空');
   });
   function seatGuide(){
@@ -3252,7 +3258,7 @@ html[data-theme="ink"]{
         todos: S.todos || [],
         gradeReal: S.gradeReal || [],
         gradeSyncAt: S.gradeSyncAt || '',
-        gradeCat: S.gradeCat || '全部', gradeSort: S.gradeSort || 'term',
+        gradeCats: Array.isArray(S.gradeCats) ? S.gradeCats : [], gradeSort: S.gradeSort || 'term',
         zone: S.zone || '南校区',
         season: S.season || 'winter',
         seasonAuto: S.seasonAuto !== false,
@@ -3283,7 +3289,8 @@ html[data-theme="ink"]{
       if(Array.isArray(c.gradeReal)) S.gradeReal = c.gradeReal;
       if(typeof c.gradeSyncAt === 'string') S.gradeSyncAt = c.gradeSyncAt;
       // 学期类别和排序记住，搜索不记：搜索只在这一次进成绩页有效
-      if(typeof c.gradeCat === 'string' && c.gradeCat) S.gradeCat = c.gradeCat;
+      if(Array.isArray(c.gradeCats)) S.gradeCats = c.gradeCats;
+      else if(typeof c.gradeCat === 'string' && c.gradeCat && c.gradeCat !== '全部') S.gradeCats = [c.gradeCat];
       if(typeof c.gradeSort === 'string' && c.gradeSort) S.gradeSort = c.gradeSort;
       S.gradeQ = '';
       if(c.library) S.library = c.library;
@@ -3436,11 +3443,11 @@ html[data-theme="ink"]{
     openSheet(`
       <h3>${lab ? '实验课预览（' + norm.length + ' 节）' : '导入预览（' + norm.length + ' 门）'}</h3>
       ${lab
-        ? '<div class="notice">实验课是独立一层：确认后<b>只替换「实验课」</b>，已有的总课表不受影响</div>'
+        ? '<div class="notice">确认后<b>只替换「实验课」</b>，已有的总课表不受影响</div>'
         : (replace ? '<div class="notice" style="color:var(--gold)">本次是完整总课表：确认后会<b>清空普通课程</b>并整体覆盖，<b>已导入的实验课会保留</b></div>' : '')}
       <div class="notice">${daySummary}</div>
       ${note ? `<div class="notice">抓取：${note}</div>` : ''}
-      <div class="notice">抓取自检：覆盖第 ${minP}-${maxP} 节 · 晚间（10-11 节）${eve} 门${bad.length?` · <span style="color:var(--gold)">时间未识别：${bad.join('、')}</span>`:' · 时间全部识别'}</div>
+      <div class="notice">覆盖第 ${minP}-${maxP} 节 · 晚间（10-11 节）${eve} 门${bad.length?` · <span style="color:var(--gold)">时间未识别：${bad.join('、')}</span>`:' · 时间全部识别'}</div>
       ${warns.length ? `<div class="notice" style="color:var(--gold)">待补全：<br>${warns.map(w=>'· '+w).join('<br>')}</div>` : ''}
       ${coll.length ? `<div class="notice" style="color:var(--gold)">同时段撞格（按周次区分）：<br>${coll.map(w=>'· '+w).join('<br>')}</div>` : ''}
       <div style="margin-top:12px">
@@ -3627,9 +3634,9 @@ html[data-theme="ink"]{
       <button class="btn ghost" id="pickJson" style="margin-top:10px">导入课表 JSON</button>
       <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
 
-      <div class="notice" style="margin-top:16px">实验课（单独一层，和总课表分开存）</div>
+      <div class="notice" style="margin-top:16px">实验课</div>
       <button class="btn mint" id="labFromSheet">同步实验课（统一认证）</button>
-      <div class="notice">登录 sj.hpu.edu.cn 后进到实验课列表，点窗口上的「抓取」，脚本自己翻到最后一页；确认后<b>只替换实验课</b>，总课表不动。以后重导总课表也不会冲掉实验课。</div>
+      <div class="notice">先统一认证，登录后自动进「实验教学 → 实验课表」并抓完；确认后<b>只替换实验课</b>。流程没走通时，可在窗口上点「抓取」重试。</div>
 
       <div class="notice" style="margin-top:16px">Word 课表怎么取（分步）</div>
       <div style="font-size:12px;line-height:2;color:var(--text)">
@@ -3714,7 +3721,7 @@ html[data-theme="ink"]{
         S.libHistory.unshift({ t: [data.venue, data.seat, data.slot].filter(Boolean).join(' · '), d: '粘贴记录', s: '' });
         S.libHistory = S.libHistory.slice(0, 20);
         renderHistory(); persist(); closeSheet();
-        toast('已记到本机');
+        toast('已记下');
       }
     });
   }
@@ -3734,7 +3741,7 @@ html[data-theme="ink"]{
   }
 
   async function pwLoadBuildings() {
-    if (!IN_SHELL || !window.hpu.elec) { $('#pwTip').textContent = '当前不是原生环境，无法读取学校电费站；进入宿舍页后选择楼栋楼层房间即可查询。'; return; }
+    if (!IN_SHELL || !window.hpu.elec) { $('#pwTip').textContent = '进入宿舍页后选择楼栋楼层房间即可查询。'; return; }
     try {
       const r = await window.hpu.elec({ building: '', floor: '', room: '', kind: pwKind });
       if (!r.ok) { $('#pwTip').textContent = r.reason || '电费站暂时打不开'; return; }
@@ -3809,7 +3816,7 @@ html[data-theme="ink"]{
   }
 
   function pwRenderRows(rows) {
-    if (!rows.length) { $('#pwRows').innerHTML = '<div class="notice" style="color:var(--dim)">该时间段没有可显示的记录（原站默认日期范围可能不含近期记录）。</div>'; return; }
+    if (!rows.length) { $('#pwRows').innerHTML = '<div class="notice" style="color:var(--dim)">该时间段没有可显示的记录。</div>'; return; }
     $('#pwRows').innerHTML = rows.slice(0, 20).map(cells => `
       <div class="rec"><div>${cells.map(escHtml).join(' · ')}</div></div>`).join('');
   }
@@ -4030,7 +4037,7 @@ html[data-theme="ink"]{
     };
     openSheet(`
       <h3>学业倒计时</h3>
-      <div class="notice" style="margin:0 0 12px">名称 + 日期；按日期自动排序，天数每次打开按当天重算。</div>
+      <div class="notice" style="margin:0 0 12px">填名称和日期即可。</div>
       <div id="cdRows"></div>
       <button class="btn ghost sm" id="cdAdd" style="margin:2px 0 14px">+ 加一条</button>
       <div class="btn-row">
@@ -4131,23 +4138,18 @@ html[data-theme="ink"]{
       fail = list.filter(g => { const n = scoreNum(g.final || g.score); return n >= 0 && n < 60; }).length;
       termTxt = realTerms()[0] ? termText(realTerms()[0]) : '全部学期';
     }else{
-      const list = S.term === '全部' ? flat1(Object.values(S.grades)) : (S.grades[S.term] || []);
-      gpa = calcGPA(list);
-      credit = list.reduce((a, g) => a + g.c, 0);
-      count = list.length;
-      fail = list.filter(g => g.s < 60).length;
-      termTxt = S.term === '全部' ? '示例数据' : ('20' + S.term + ' · 示例');
+      termTxt = '未同步成绩';
     }
     box.innerHTML = `
       <div class="stampwrap">
         <div class="stamp"><b>${gpa ? gpa.toFixed(2) : '—'}</b><span>GPA</span></div>
         <div class="hg-kv">
-          <div class="kv"><span>已修学分</span><b>${credit.toFixed(1)}</b></div>
+          <div class="kv"><span>已修学分</span><b>${real.length ? credit.toFixed(1) : '—'}</b></div>
           <div class="kv"><span>课程</span><b>${count} 门</b></div>
           <div class="kv"><span>不及格</span><b style="color:${fail ? 'var(--danger)' : 'var(--cyan)'}">${fail} 门</b></div>
         </div>
       </div>
-      <div class="hg-note"><span>${real.length ? '已从教务同步 · 只存本机' : '本地示例，可到成绩页同步'}</span><span>${escHtml(termTxt)}</span></div>`;
+      <div class="hg-note"><span>${real.length ? '已从教务同步' : '未同步成绩'}</span><span>${escHtml(termTxt)}</span></div>`;
   }
 
   function renderHome(){
@@ -4265,7 +4267,7 @@ html[data-theme="ink"]{
     $('#shellLoginBtn').addEventListener('click', shellLogin);
     $('#shellClearBtn').addEventListener('click', async () => {
       await window.hpu.clearSession();
-      toast('已清除本机登录会话');
+      toast('已清除登录会话');
     });
   }
 

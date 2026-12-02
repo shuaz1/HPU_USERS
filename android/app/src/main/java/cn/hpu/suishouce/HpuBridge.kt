@@ -93,11 +93,12 @@ class HpuBridge(private val act: MainActivity) {
                 }
             }
 
-            // 抓实验课：打开 sj.hpu.edu.cn 的实验课列表，用户登录后点壳上的「抓取」
+            // 抓实验课：与桌面壳同一条入口——先进统一认证（service 指到平台门户），
+            // 登录落地后自动点「实验教学」→「实验课表」，表出来自动抓，不用手动引导
             "lab" -> act.runOnUiThread {
                 synchronized(this) { captureId = cbId }
                 try {
-                    WebPageActivity.start(act, WebPageActivity.LAB_URL, "同步实验课", "lab", "desktop", "")
+                    WebPageActivity.start(act, WebPageActivity.LAB_CAS, "同步实验课", "lab", "desktop", "")
                 } catch (e: Exception) {
                     synchronized(this) { captureId = null }
                     reply(cbId, false, JSONObject().put("message", e.message ?: "打不开实验课页面").toString())

@@ -32,7 +32,10 @@ class WebPageActivity : Activity() {
 
     companion object {
         const val GRADE_URL = "https://zhjw.hpu.edu.cn/eams/teach/grade/course/std-grade-modify-apply.action"
-        // 实验课列表（区别于教务总课表，需要统一认证，列表分页，由 lab-scraper.js 翻页抓取）
+        // 实验课入口：和桌面壳完全一致，先走统一认证（service 指到平台门户），
+        // 登录落门户后再点「实验教学」→ 左侧「实验课表」，表格出来才注入 lab-scraper.js。
+        // 直连 TEACH 深链会被平台自己的账号密码页拦住，进不去。
+        const val LAB_CAS = "https://uia.hpu.edu.cn/cas/login?service=http%3A%2F%2Fsj.hpu.edu.cn%2Fhpu%2F#/"
         const val LAB_URL = "http://sj.hpu.edu.cn/TEACH/#/6001/modules/teach/stu/result/result"
         // 课表真身在独立的课表页，教务首页里没有课表；登录完必须跳过去抓
         const val TABLE_URL = "https://zhjw.hpu.edu.cn/eams/courseTableForStd!courseTable.action"
@@ -66,6 +69,11 @@ class WebPageActivity : Activity() {
     private var entryUrl = ""        // 打开时的入口地址，切 UA 重载用
     private var curUrl = ""          // 当前真实地址
     private var blankTold = ""       // 已提示过空白的地址，避免反复弹
+    private var labExpTries = 0      // 本页点「实验教学」次数
+    private var labMenuTries = 0     // 本页点左侧「实验课表」次数
+    private var labSteps = 0         // 总步数上限，防止门户/平台之间来回点成死循环
+    private var labStepping = false
+    private var labTold = ""         // 已提示过的阶段
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,6 +130,10 @@ class WebPageActivity : Activity() {
 
             override fun onPageStarted(view: WebView?, u: String?, favicon: android.graphics.Bitmap?) {
                 if (u != null) curUrl = u
+                // 换文档：之前的点击计数作废，重新从「实验教学」开始找
+                labExpTries = 0
+                labMenuTries = 0
+                labStepping = false
             }
 
             override fun onPageFinished(view: WebView?, u: String?) {
@@ -133,6 +145,7 @@ class WebPageActivity : Activity() {
                     "login" -> handleLogin(at)
                     "grades" -> if (!scraperLoaded) { scraperLoaded = true; loadScraper() }
                     "free" -> scheduleFill(at)
+                    "lab" -> labPoll()
                 }
                 checkNotBlank(at)
             }
@@ -145,6 +158,11 @@ class WebPageActivity : Activity() {
         }
 
         web.loadUrl(url)
+        if (mode == "lab") {
+            // 与桌面壳一致：进入后自己盯着页面，登录落地/表格出现后自动往下走
+            toast("请在窗口里完成统一认证，登录后自动进实验课表并抓取")
+            handler.postDelayed(labTick, 1500)
+        }
     }
 
     /* ---------------- 顶部工具条：电脑版 / 手机版、刷新、关闭 ---------------- */
@@ -171,7 +189,7 @@ class WebPageActivity : Activity() {
             bar.addView(barButton("导入") { importCurrentPage() }, LinearLayout.LayoutParams(dp(62), dp(44)))
         }
         if (mode == "lab") {
-            bar.addView(barButton("抓取") { runLabScraper() }, LinearLayout.LayoutParams(dp(62), dp(44)))
+            bar.addView(barButton("抓取") { runLabScraper(true) }, LinearLayout.LayoutParams(dp(62), dp(44)))
         }
         bar.addView(barButton("刷新") { web.reload() }, LinearLayout.LayoutParams(dp(62), dp(44)))
         bar.addView(barButton("关闭") { finish() }, LinearLayout.LayoutParams(dp(62), dp(44)))
@@ -414,18 +432,134 @@ class WebPageActivity : Activity() {
         web.evaluateJavascript(js, null)
     }
 
-    /** 实验课：用户登录并停在列表页后点「抓取」，注入脚本自己翻页，抓完回传 */
-    private fun runLabScraper() {
+    /* ---------------- 实验课：统一认证 → 门户「实验教学」→ 左侧「实验课表」→ 抓取 ----------------
+       和桌面壳 hpu:lab 同一条路：不硬跳 TEACH 深链（那里是平台自己的账号密码页，进不去），
+       而是先进 CAS 拿平台门户的登录态，再由本类自己点进去，看到含「上课时间/上课地点」的表才注入脚本。 */
+
+    private val labTick = object : Runnable {
+        override fun run() {
+            if (sent || isFinishing) return
+            labPoll()
+            if (!sent && !isFinishing) handler.postDelayed(this, 1500)
+        }
+    }
+
+    private fun labPoll() {
+        if (sent || isFinishing) return
+        val at = web.url ?: return
+        if (at.isEmpty() || at.startsWith("about:")) return
+
+        if (LAB_CAS_RE.containsMatchIn(at)) {
+            if (labTold != "login") {
+                labTold = "login"
+                toast("统一认证登录后会自动进实验课表，不用手动点菜单")
+            }
+            return
+        }
+        if (!LAB_SJ_RE.containsMatchIn(at)) return
+
+        if (labStepping || labSteps >= 14) {
+            if (labSteps >= 14 && labTold != "stuck") {
+                labTold = "stuck"
+                toast("没自动找到「实验教学」入口，请手动点进去，表格出来后点右上「抓取」")
+            }
+            return
+        }
+        labStepping = true
+        web.evaluateJavascript(LAB_HAS_TABLE_JS) { raw ->
+            if (sent || isFinishing) { labStepping = false; return@evaluateJavascript }
+            val rows = raw?.trim()?.toIntOrNull() ?: 0
+            labStepping = false
+            if (rows > 0) {
+                // 表格出来了：注入脚本自己翻页（桌面壳的自动抓取同样逻辑）
+                if (!scraperLoaded) runLabScraper()
+            } else {
+                labStep()
+            }
+        }
+    }
+
+    /** 还没有表：先在门户点「实验教学」，再在教学平台点左侧「实验课表」 */
+    private fun labStep() {
+        if (sent || isFinishing || labStepping || labSteps >= 14) return
+        labStepping = true
+        labSteps++
+        if (labExpTries < 2) {
+            labExpTries++
+            web.evaluateJavascript(LAB_CLICK_EXP_JS) { raw ->
+                labStepping = false
+                if (sent || isFinishing) return@evaluateJavascript
+                var href = ""
+                var clicked = false
+                try {
+                    val j = JSONObject(unquote(raw))
+                    href = j.optString("href")
+                    clicked = j.optBoolean("clicked")
+                } catch (_: Exception) { }
+                if (href.isNotEmpty()) {
+                    val abs = if (href.startsWith("http")) href else "http://sj.hpu.edu.cn/" + href.trimStart('/')
+                    if (LAB_SJ_RE.containsMatchIn(abs)) { web.loadUrl(abs); return@evaluateJavascript }
+                }
+                if (!clicked) labMenuStep()
+            }
+        } else {
+            labStepping = false
+            labMenuStep()
+        }
+    }
+
+    private fun labMenuStep() {
+        if (sent || isFinishing || labSteps >= 14) return
+        if (labMenuTries >= 3) return
+        labMenuTries++
+        labStepping = true
+        web.evaluateJavascript(LAB_CLICK_MENU_JS) { _ -> labStepping = false }
+    }
+
+    private val LAB_CAS_RE = Regex("uia\\.hpu\\.edu\\.cn|/cas/login|/sso/login", RegexOption.IGNORE_CASE)
+    private val LAB_SJ_RE = Regex("sj\\.hpu\\.edu\\.cn", RegexOption.IGNORE_CASE)
+
+    /** 当前页有没有实验课表，返回行数（0 = 还没有） */
+    private val LAB_HAS_TABLE_JS = "(function(){var ts=document.querySelectorAll('table');" +
+        "for(var i=0;i<ts.length;i++){var t=ts[i].textContent||'';" +
+        "if(/上课时间/.test(t)&&/(上课地点|指导教师)/.test(t))return ts[i].rows.length;}return 0;})()"
+
+    /** 门户首页点「实验教学」卡片；普通链接直接给 href */
+    private val LAB_CLICK_EXP_JS = "(function(){var vis=function(n){return n&&n.offsetParent!==null};" +
+        "var tx=function(n){return (n.textContent||'').trim()};" +
+        "var nodes=Array.prototype.slice.call(document.querySelectorAll('a,button,div,span,li'));" +
+        "var hit=nodes.filter(function(n){return vis(n)&&tx(n)==='实验教学'})[0]" +
+        "||nodes.filter(function(n){return vis(n)&&/实验教学/.test(tx(n))&&tx(n).length<=12})[0];" +
+        "if(hit){var a=hit.closest?hit.closest('a'):null;" +
+        "if(a&&a.href)return JSON.stringify({clicked:false,href:a.href});" +
+        "hit.click();return JSON.stringify({clicked:true,href:''});}" +
+        "var as=Array.prototype.slice.call(document.querySelectorAll('a'));" +
+        "for(var i=0;i<as.length;i++){if(/TEACH|teach/.test(as[i].href||''))return JSON.stringify({clicked:false,href:as[i].href});}" +
+        "return JSON.stringify({clicked:false,href:''});})()"
+
+    /** 教学平台左侧菜单点「实验课表」 */
+    private val LAB_CLICK_MENU_JS = "(function(){var vis=function(n){return n&&n.offsetParent!==null};" +
+        "var tx=function(n){return (n.textContent||'').trim()};" +
+        "var nodes=Array.prototype.slice.call(document.querySelectorAll('a,button,li,div,span'));" +
+        "var hit=nodes.filter(function(n){return vis(n)&&tx(n)==='实验课表'})[0]" +
+        "||nodes.filter(function(n){return vis(n)&&/实验课表/.test(tx(n))&&tx(n).length<=8})[0];" +
+        "if(hit){hit.click();return 'clicked';}return 'none';})()"
+
+
+    /** 实验课：表格出现在当前页后注入脚本自己翻页；也可由用户点「抓取」手动触发 */
+    private fun runLabScraper(manual: Boolean = false) {
         if (sent) return
         val js = readAsset("lab-scraper.js")
         if (js.isEmpty()) {
             toast("实验课抓取脚本缺失，装包可能不完整")
             return
         }
-        if (!Regex("sj\\.hpu\\.edu\\.cn").containsMatchIn(web.url ?: "")) {
+        if (!LAB_SJ_RE.containsMatchIn(web.url ?: "")) {
             toast("先把页面进到实验课列表（sj.hpu.edu.cn），再点抓取")
             return
         }
+        if (!manual && scraperLoaded) return
+        scraperLoaded = true
         toast("正在读取实验课，翻到最后一页…")
         // 允许重复点：先把脚本自己的运行锁复位，再注入
         web.evaluateJavascript("window.__hpuLabRunning=false;", null)
