@@ -18,6 +18,7 @@ import java.util.Locale
  * 今日课表小部件。
  * 数据只有一个来源：原型推过来的快照（TimetableStore）。这里不解析课表、不算周次，
  * 只把「今天几节课、几点、在哪」填进 RemoteViews；快照过期就提示用户回 App 刷一次。
+ * 行排版对齐首页「我的课表」：竖线时间轴 + 圆点、起止时间双行、课名 + 教室·教师副标题、正在上标签。
  */
 class TimetableWidget : AppWidgetProvider() {
 
@@ -37,13 +38,17 @@ class TimetableWidget : AppWidgetProvider() {
 
     companion object {
         private val ROWS = intArrayOf(R.id.wRow1, R.id.wRow2, R.id.wRow3, R.id.wRow4, R.id.wRow5)
+        private val DOTS = intArrayOf(R.id.wDot1, R.id.wDot2, R.id.wDot3, R.id.wDot4, R.id.wDot5)
         private val TIMES = intArrayOf(R.id.wTime1, R.id.wTime2, R.id.wTime3, R.id.wTime4, R.id.wTime5)
+        private val ENDS = intArrayOf(R.id.wEnd1, R.id.wEnd2, R.id.wEnd3, R.id.wEnd4, R.id.wEnd5)
         private val NAMES = intArrayOf(R.id.wName1, R.id.wName2, R.id.wName3, R.id.wName4, R.id.wName5)
-        private val ROOMS = intArrayOf(R.id.wRoom1, R.id.wRoom2, R.id.wRoom3, R.id.wRoom4, R.id.wRoom5)
+        private val SUBS = intArrayOf(R.id.wSub1, R.id.wSub2, R.id.wSub3, R.id.wSub4, R.id.wSub5)
+        private val TAGS = intArrayOf(R.id.wTag1, R.id.wTag2, R.id.wTag3, R.id.wTag4, R.id.wTag5)
 
         private const val C_TEXT = 0xFFE8F1F5.toInt()
         private const val C_NOW = 0xFF7FE7C8.toInt()
         private const val C_LAB = 0xFFFF8A8A.toInt()
+        private const val C_MINT = 0xFFA8C9B8.toInt()
         private const val C_DIM = 0xFF93A9B5.toInt()
 
         fun refreshAll(context: Context) {
@@ -73,16 +78,37 @@ class TimetableWidget : AppWidgetProvider() {
                         if (i >= ROWS.size) break
                         val it = try { items.getJSONObject(i) } catch (e: Exception) { null } ?: continue
                         shown++
+                        val now = it.optBoolean("now")
+                        val lab = it.optBoolean("lab")
+                        val sub = it.optString("sub", "")
+
                         v.setViewVisibility(ROWS[i], View.VISIBLE)
                         v.setTextViewText(TIMES[i], it.optString("t"))
+                        v.setTextViewText(ENDS[i], it.optString("e"))
                         v.setTextViewText(NAMES[i], it.optString("n"))
-                        v.setTextViewText(ROOMS[i], it.optString("r"))
-                        val color = when {
-                            it.optBoolean("lab") -> C_LAB
-                            it.optBoolean("now") -> C_NOW
-                            else -> C_TEXT
+                        v.setTextViewText(SUBS[i], sub)
+                        v.setViewVisibility(SUBS[i], if (sub.isNotEmpty()) View.VISIBLE else View.GONE)
+                        v.setViewVisibility(TAGS[i], if (now) View.VISIBLE else View.GONE)
+
+                        val rowBg = when {
+                            now -> R.drawable.w_row_now
+                            lab -> R.drawable.w_row_lab
+                            else -> R.drawable.w_row_normal
                         }
-                        v.setTextColor(NAMES[i], color)
+                        v.setInt(ROWS[i], "setBackgroundResource", rowBg)
+                        v.setInt(
+                            DOTS[i],
+                            "setBackgroundResource",
+                            if (now) R.drawable.w_dot_now else R.drawable.w_dot_normal
+                        )
+
+                        v.setTextColor(TIMES[i], when {
+                            lab -> C_LAB
+                            now -> C_NOW
+                            else -> C_MINT
+                        })
+                        v.setTextColor(NAMES[i], C_TEXT)
+                        v.setTextColor(SUBS[i], C_DIM)
                     }
                 }
             }

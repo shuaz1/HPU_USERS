@@ -1252,7 +1252,7 @@ html[data-theme="ink"]{
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
   // 版本号：改这两行，设置页/页脚/缓存标记一起变
-  const APP_VERSION = '1.1.5';
+  const APP_VERSION = '1.1.6';
   const APP_BUILD = '2026-12-02';
   const AUTHOR = '刷子';
   // 是否跑在桌面 WebView 壳里（壳注入 window.hpu）
@@ -4162,8 +4162,9 @@ html[data-theme="ink"]{
     const today = activeCourses(dayIdx, CUR_WEEK).slice().sort((a, b) => String(a.t).localeCompare(String(b.t)));
     const items = today.slice(0, 5).map(c => ({
       t: String(c.t || '').slice(0, 5),
+      e: String(c.e || '').slice(0, 5),
       n: c.n || '',
-      r: c.r || '',
+      sub: [c.sub, c.r, c.y].filter(Boolean).join(' · '),
       now: stOf(c, dayIdx) === 'now',
       lab: c.kind === 'lab'
     }));
