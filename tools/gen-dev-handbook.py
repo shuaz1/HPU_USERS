@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""生成《理工随身册 开发与维护手册》Word 文档（v1.1.5 基线）。"""
+"""生成《理工随身册 开发与维护手册》Word 文档（v1.1.6 基线）。"""
 import os
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
@@ -258,7 +258,7 @@ p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p.paragraph_format.space_before = Pt(120)
 p.paragraph_format.first_line_indent = Pt(0)
-r = p.add_run('基线版本 v1.1.5（versionCode 16）')
+r = p.add_run('基线版本 v1.1.6（versionCode 17）')
 set_font(r, CN_KAI, 12)
 
 p = doc.add_paragraph()
@@ -275,7 +275,7 @@ add_table(doc, '表 1　文档与代码基线',
           ['项目', '内容'],
           [['文档名称', '理工随身册 开发与维护手册'],
            ['适用应用', '理工随身册（包名 cn.hpu.suishouce）'],
-           ['代码基线', 'master 分支提交 f3efd77，基线 v1.1.5'],
+           ['代码基线', 'master 分支提交 724344a，基线 v1.1.6'],
            ['文档用途', '日常维护、版本升级、二次开发与故障排查'],
            ['读者对象', '作者本人及后续接手者'],
            ['维护方式', '随大版本更新，修改后同步升文档版本']],
@@ -439,14 +439,15 @@ add_table(doc, '表 11　版本校验的行为',
           aligns=['center', 'left', 'left'], widths=[6.0, 3.4, 6.6])
 
 h(doc, '3.7 今日课表小部件', 2)
-body(doc, '小部件是一张 4×3 的 App Widget，只做「今天」这一种。它不解析课表、不算周次，也不读 localStorage；原型把当天课程算成一份纯文本快照，经桥推给原生，原生只负责往 RemoteViews 里填字。这样「今天上哪几节」的判断始终只有一份代码，改课表逻辑不会出现网页与卡片两套口径。')
+body(doc, '小部件是一张 4×4 的 App Widget，只做「今天」这一种。它不解析课表、不算周次，也不读 localStorage；原型把当天课程算成一份纯文本快照，经桥推给原生，原生只负责往 RemoteViews 里填字。这样「今天上哪几节」的判断始终只有一份代码，改课表逻辑不会出现网页与卡片两套口径。')
+body(doc, '行排版对齐首页「我的课表」：左侧竖线时间轴加圆点，每行双行起止时间，课名在上、教室·教师在副标题；正在上的那节圆点与底色变青、右侧挂「正在上」标签，实验课走红色描边。RemoteViews 只允许框架控件，所以时间轴竖线与圆点用 ImageView 画，行底色与圆点用 setBackgroundResource 换态。')
 body(doc, '推快照的时机是 renderHome 末尾：今天页任何一次重绘（切页签、翻周、导入课表、加课）都会走到那里，所以入口只需要挂一个点。快照带 dayKey（yyyy-MM-dd），原生渲染时先比对当天日期，跨天没开 App 就只显示「点一下打开 App，更新今日课表」，绝不把昨天的课当成今天的。')
 add_table(doc, '表 12　小部件快照字段',
           ['字段', '含义', '备注'],
           [['v / dayKey', '结构版本与快照日期', 'dayKey 不等于今天即视为过期'],
            ['title / sub', '「第 N 周 · 周X」与月日', '周次取 CUR_WEEK，不取翻周值'],
            ['status', 'list / empty / nodata', '有课、今天没课、还没导入课表'],
-           ['items[]', 't / n / r / now / lab', '时间、课名、教室、是否正在上、是否实验课'],
+           ['items[]', 't / e / n / sub / now / lab', '起止时间、课名、教室·教师副标题、是否正在上、是否实验课'],
            ['more', '超出行数以外的节数', '卡片最多 5 行，其余折叠成「另有 N 节」']],
           aligns=['center', 'left', 'left'], widths=[4.4, 6.0, 5.6])
 body(doc, '原生存取走 TimetableStore（SharedPreferences 名为 timetable_widget，键 snapshot），TimetableWidget 在 onUpdate 里逐 id 渲染，onReceive 接 DATE_CHANGED、TIME_SET、TIMEZONE_CHANGED、BOOT_COMPLETED 后整批刷新；provider 里 updatePeriodMillis 设 30 分钟，作为「系统自己读一次缓存」的兜底——跨天后卡片会自动退化成提示态，正在上的高亮也能自己跟上。')
@@ -483,11 +484,11 @@ body(doc, '按下面的顺序执行，任何一步失败都停在该步，不要
 add_table(doc, '表 15　一次完整发版',
           ['序号', '步骤', '命令或动作', '确认点'],
           [['1', '改代码并本地自查', 'node tools/check-syntax.js；必要时跑解析测试', '脚本块 0 报错'],
-           ['2', '升版本', 'node tools/bump-version.js 1.1.5', '打印新版本号与 versionCode'],
+           ['2', '升版本', 'node tools/bump-version.js 1.1.6', '打印新版本号与 versionCode'],
            ['3', '重打包资源', 'node tools/build-android-assets.js', 'index.html 体积与转译器正常'],
            ['4', '提交', 'git add -A 后 commit', '提交信息写清改了什么'],
            ['5', '推主干', 'git push origin master', '远端分支前进'],
-           ['6', '打 tag 并推送', 'git tag -a v1.1.5 -m 说明；git push origin v1.1.5', '触发工作流'],
+           ['6', '打 tag 并推送', 'git tag -a v1.1.6 -m 说明；git push origin v1.1.6', '触发工作流'],
            ['7', '等待构建', '查 actions/runs 的最新一条', 'status 为 completed 且 conclusion 为 success'],
            ['8', '取包并核验', '下载 hpu-release-apk 解压，确认 APK 体积', '与上次差异合理'],
            ['9', '落到交付位置', '复制到 dist 与桌面并命名', '文件名带版本号，便于回溯']],
@@ -678,7 +679,7 @@ add_table(doc, '表 A.1　常量与地址速查',
 h(doc, '附录 B 命令速查', 1)
 add_table(doc, '表 B.1　常用命令',
           ['用途', '命令'],
-          [['升版本', 'node tools/bump-version.js 1.1.5'],
+          [['升版本', 'node tools/bump-version.js 1.1.6'],
            ['重打包资源', 'node tools/build-android-assets.js'],
            ['语法检查', 'node tools/check-syntax.js'],
            ['离线解析测试', 'node tools/_test-import.js docx 路径\\document.xml'],
@@ -703,6 +704,7 @@ add_table(doc, '表 C.1　版本演进',
            ['1.1.2', '首页顺序调整，我的课表置顶'],
            ['1.1.3', '新增宣纸墨浅色主题；生活服务小程序壳内直跳；教务课表改为页面手动导入；构建与发版说明对齐文档'],
            ['1.1.4', '实验课入口改走统一认证并自动进实验教学→实验课表（与桌面端一致）；实验课网格红色描边与名字简写；成绩页改为按教务数据派生并收纳筛选（空态、抽屉、类别多选）；界面去掉实现与隐私类小字'],
+           ['1.1.6', '小部件行排版对齐首页课表：竖线时间轴+圆点、起止时间双行、课名+教室·教师副标题、正在上标签，now/lab 换底色与描边；快照补 e/sub 字段，卡片占位 4×4'],
            ['1.1.5', '新增今日课表桌面小部件（4×3 App Widget）：原型算当天快照推给原生，RemoteViews 只填字；跨天或未导入时给提示态，示例课表不进卡片']],
           aligns=['center', 'left'], widths=[3.6, 12.4])
 
